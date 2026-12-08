@@ -4001,7 +4001,7 @@ void main(){
       };
       ui.stick.addEventListener('pointerdown', (e) => {
         stickId = e.pointerId;
-        ui.stick.setPointerCapture(e.pointerId);
+        try { ui.stick.setPointerCapture(e.pointerId); } catch (err) { /* older browser */ }
         updateStick(e);
         e.preventDefault();
       });
