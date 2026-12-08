@@ -1057,15 +1057,16 @@ kbd {
     const lightCol = mix3([1.0, 0.52, 0.26], [1.0, 0.97, 0.86], smoothstep(0.0, 0.55, sunY));
     const moon = [-sun[0], -sun[1], -sun[2]];
     const night = 1 - day;
+    // the night is lit, not switched off: a cool moon-wash keeps shapes readable
     const ambient = [
-      0.10 + day * 0.52 + dusk * 0.16,
-      0.12 + day * 0.60 + dusk * 0.11,
-      0.16 + day * 0.54 + dusk * 0.17
+      0.10 + day * 0.52 + dusk * 0.28 + night * 0.10 * (1 - dusk * 0.5),
+      0.12 + day * 0.60 + dusk * 0.19 + night * 0.13 * (1 - dusk * 0.5),
+      0.16 + day * 0.54 + dusk * 0.14 + night * 0.23 * (1 - dusk * 0.5)
     ];
     const light = [lightCol[0] * day * 1.3, lightCol[1] * day * 1.3, lightCol[2] * day * 1.15];
-    light[0] += moon[1] * night * 0.30 + 0.02;
-    light[1] += moon[1] * night * 0.36 + 0.025;
-    light[2] += moon[1] * night * 0.48 + 0.04;
+    light[0] += moon[1] * night * 0.50 + 0.02;
+    light[1] += moon[1] * night * 0.60 + 0.025;
+    light[2] += moon[1] * night * 0.95 + 0.04;
     const phase = state.time < 5 ? 'night' : state.time < 8 ? 'dawn' : state.time < 12 ? 'morning' : state.time < 17 ? 'afternoon' : state.time < 20 ? 'dusk' : 'night';
     return { th, sunY, sun, moon, day, night, dusk, warm, lightCol, ambient, light, phase, stars: 1 - smoothstep(-0.12, 0.16, sunY) };
   }
@@ -1738,7 +1739,7 @@ kbd {
   const M = {
     EMPTY: 0, SKY: 1, STAR: 2, SUN: 3, MOON: 4, GROUND: 5, PATH: 6, WATER: 7,
     GRASS: 8, LEAF: 9, STEM: 10, PETAL: 11, CORE: 12, GLOW: 13, WOOD: 14,
-    STONE: 15, PAD: 16, BUG: 17, SPARK: 18, LOTUS: 19, HAZE: 20, FISH: 21
+    STONE: 15, PAD: 16, BUG: 17, SPARK: 18, LOTUS: 19, HAZE: 20, FISH: 21, CLOUD: 22, CLOUD2: 23, FOREST: 24
   };
   const CHAR_SETS = {
     [M.GROUND]: ".:;~=+*",
@@ -1748,7 +1749,7 @@ kbd {
     [M.STEM]: "|l i!/\\",
     [M.PETAL]: "+xXoO8%&@#",
     [M.CORE]: "oO*@%&#",
-    [M.WATER]: ".,-~=_",
+    [M.WATER]: ".,-~=_~-~",
     [M.STONE]: ".:oO%#@&",
     [M.WOOD]: "|/\\=#[",
     [M.PAD]: "()oO@=",
@@ -1760,7 +1761,10 @@ kbd {
     [M.SPARK]: ".+*",
     [M.LOTUS]: "*oO@%",
     [M.HAZE]: ".'`",
-    [M.FISH]: ">~-<o"
+    [M.FISH]: ">~-<o",
+    [M.CLOUD]: "~-:=+",
+    [M.CLOUD2]: "oO*@",
+    [M.FOREST]: "#%&@*"
   };
   const ATLAS_CW = 48, ATLAS_CH = 80, ATLAS_COLS = 16, ATLAS_ROWS = 6;
   const atlasChars = [' '];
@@ -2203,6 +2207,33 @@ void main(){
     [[3.80, 0.90], [3.92, 1.02], [4.05, 1.06], [4.18, 1.00], [4.26, 0.88]]
   ];
   const meteors = [];
+  // cloud banks anchored to the sky, not to the screen: they stay put as you turn
+  const CLOUDS = [];
+  {
+    const CR = mulberry32(8123);
+    for (let i = 0; i < 15; i++) {
+      const band = i % 3;
+      // separate cumulus banks instead of one continuous strip: low ones clear the
+      // tree line, mid ones fill the open sky, high ones crown it
+      const c = {
+        az: (i / 15) * TAU + (CR() - 0.5) * 0.40,
+        alt: band === 0 ? 0.175 + CR() * 0.055 : band === 1 ? 0.300 + CR() * 0.075 : 0.440 + CR() * 0.075,
+        w: band === 0 ? 0.052 + CR() * 0.032 : band === 1 ? 0.058 + CR() * 0.036 : 0.048 + CR() * 0.028,
+        h: band === 0 ? 0.040 + CR() * 0.020 : band === 1 ? 0.050 + CR() * 0.024 : 0.038 + CR() * 0.018,
+        a: 0.66 + CR() * 0.28, drift: (CR() - 0.5) * 0.010, puffs: []
+      };
+      const pn = 6 + (CR() * 3 | 0);
+      for (let p = 0; p < pn; p++) {
+        c.puffs.push({
+          du: (CR() - 0.5) * 1.2,
+          dv: (CR() - 0.5) * 0.9,
+          s: 0.50 + CR() * 0.55,
+          a: 0.28 + CR() * 0.30
+        });
+      }
+      CLOUDS.push(c);
+    }
+  }
 
   function renderSky() {
     const info = F.info;
@@ -2214,18 +2245,22 @@ void main(){
     const horizon = hzP ? Math.round(clamp(hzP[1], -60, ROWS + 60)) : Math.floor(F.cy);
     F.horizon = clamp(hzP ? hzP[1] / ROWS : 0.515, -0.6, 1.6);
     // the colour of the air, as it ends up on screen: far things dissolve into this instead of into black
-    let fog = mix3([0.035, 0.055, 0.13], [0.33, 0.43, 0.55], info.day);
+    let fog = mix3([0.052, 0.082, 0.17], [0.33, 0.43, 0.55], info.day);
     fog = mix3(fog, [0.58, 0.35, 0.32], info.dusk * 0.35);
     fog = mix3(fog, info.lightCol, info.warm * 0.14 * info.day);
     F.fogC = fog;
     F.fog = [fog[0] * 255 / EXPOSURE, fog[1] * 255 / EXPOSURE, fog[2] * 255 / EXPOSURE];
     // the wash drawn behind every glyph: a deep sky, and a faint lift under the meadow
-    let skyHor = mix3([0.02, 0.03, 0.07], mix3([0.52, 0.38, 0.30], [0.36, 0.50, 0.63], clamp(info.sunY * 2.2, 0, 1)), info.day);
-    skyHor = mix3(skyHor, [0.44, 0.25, 0.30], info.dusk * 0.45);
+    let skyHor = mix3([0.085, 0.13, 0.25], mix3([0.52, 0.38, 0.30], [0.40, 0.54, 0.70], clamp(info.sunY * 2.2, 0, 1)), info.day);
+    skyHor = mix3(skyHor, [0.48, 0.26, 0.30], info.dusk * 0.60);
     F.skyHor = skyHor;
-    F.skyTop = mix3(mix3([0.008, 0.014, 0.04], [0.04, 0.06, 0.14], info.dusk * 0.6), [0.08, 0.18, 0.36], info.day);
+    F.skyTop = mix3(mix3([0.012, 0.020, 0.052], [0.075, 0.058, 0.135], info.dusk * 0.72), [0.085, 0.18, 0.38], info.day);
     const groundLight = info.ambient[1] + info.light[1] * 0.35;
     F.ground = [0.30 * groundLight * 0.66, 0.52 * groundLight * 0.66, 0.24 * groundLight * 0.66];
+    // the wash under the meadow is a shadow, not a lawn: the glyphs carry the green
+    F.ground = mix3(F.ground, [0.006, 0.011, 0.016], info.day * 0.82);
+    F.ground = mix3(F.ground, [0.145, 0.085, 0.070], info.dusk * 0.62);
+    F.ground = mix3(F.ground, [0.024, 0.046, 0.078], info.night * 0.78 * (1 - info.dusk * 0.62));
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const i = row * COLS + col;
@@ -2238,20 +2273,75 @@ void main(){
         buf.hint[i] = 0;
       }
     }
-    // drifting cloud banks
+    // drifting cloud banks, anchored to the sky
     const hazeC = mix3([0.55, 0.62, 0.78], [1.0, 0.72, 0.56], info.warm * (1 - info.day * 0.6));
-    const cloudC = mix3(hazeC, [0.96, 0.97, 1.0], info.day * 0.55);
-    for (let row = 0; row < horizon; row++) {
+    const cloudC = mix3(hazeC, [1.0, 1.0, 1.0], info.day * 0.92);
+    const cloudAlpha = 0.16 + info.day * 0.95 + info.dusk * 0.25;
+    // scratch sized for this frame's grid: COLS only exists after the first resize
+    const colAz = new Float32Array(COLS);
+    const colD = new Float32Array(COLS);
+    const colI = new Int16Array(COLS);
+    for (let col = 0; col < COLS; col++) {
+      const sx = (col + 0.5 - F.cx) / F.kx;
+      colAz[col] = Math.atan2(cam.fx + cam.rx * sx, cam.fz + cam.rz * sx);
+    }
+    for (const c of CLOUDS) {
+      const caz = c.az + t * c.drift;
+      const topAlt = c.alt + c.h * 2.0, botAlt = c.alt - c.h * 2.0;
+      let r0 = Math.floor(F.cy - Math.tan(topAlt - player.pitch) * F.ky);
+      let r1 = Math.ceil(F.cy - Math.tan(botAlt - player.pitch) * F.ky);
+      if (r0 < 0) r0 = 0;
+      if (r1 > horizon - 1) r1 = horizon - 1;
+      if (r1 < 0 || r0 > r1) continue;
+      const maxHw = c.w * 2.1;
+      // gather the screen columns this bank can occupy once, instead of re-wrapping
+      // the azimuth for every cell of every row
+      let nCols = 0;
       for (let col = 0; col < COLS; col++) {
-        const n = Math.sin(col * 0.05 + t * 0.045 + Math.sin(row * 0.11 + col * 0.013) * 1.1)
-          + Math.sin(row * 0.07 - t * 0.02 + col * 0.021)
-          + Math.sin((col + row) * 0.043 + t * 0.017 + 1.7);
-        const band = 1 - Math.abs(row / Math.max(1, horizon) - 0.35) * 1.1;
-        if (n + band * 0.9 > 2.26) {
+        let dAz = colAz[col] - caz;
+        dAz = Math.atan2(Math.sin(dAz), Math.cos(dAz));
+        if (Math.abs(dAz) > maxHw * 1.5) continue;
+        colI[nCols] = col;
+        colD[nCols] = dAz;
+        nCols++;
+      }
+      if (!nCols) continue;
+      for (let row = r0; row <= r1; row++) {
+        const alt = player.pitch + Math.atan((F.cy - row - 0.5) / F.ky);
+        // the wash behind this row, so cloud edges dissolve into sky instead of black
+        const sk = smoothstep(0, 1, (F.horizon - (row + 0.5) / ROWS) / 0.46);
+        const skyR = (F.skyHor[0] + (F.skyTop[0] - F.skyHor[0]) * sk) * 255;
+        const skyG = (F.skyHor[1] + (F.skyTop[1] - F.skyHor[1]) * sk) * 255;
+        const skyB = (F.skyHor[2] + (F.skyTop[2] - F.skyHor[2]) * sk) * 255;
+        for (let ci = 0; ci < nCols; ci++) {
+          const col = colI[ci], dAz = colD[ci];
+          let cellA = 0, sumW = 0, sumV = 0;
+          for (const p of c.puffs) {
+            const s = c.h * p.s;
+            const dv = (alt - (c.alt + c.h * p.dv)) / s;
+            const du = dAz / (c.w * p.s) - p.du;
+            const d2 = du * du + dv * dv;
+            if (d2 >= 1) continue;
+            const wgt = 1 - d2;
+            const w2 = p.a * wgt * wgt;
+            cellA += w2;
+            sumW += w2;
+            sumV += w2 * dv;
+          }
+          if (cellA < 0.04) continue;
           const idx = row * COLS + col;
           if (buf.mat[idx] !== M.SKY) continue;
-          const a = clamp((n + band * 0.9 - 2.26) * 0.7, 0, 1) * (0.10 + info.day * 0.38 + info.dusk * 0.42);
-          put(col, row, M.HAZE, 1e8, cloudC[0] * 255 * a, cloudC[1] * 255 * a, cloudC[2] * 255 * a);
+          // continuous volume shading: lit crown, cool shaded base
+          const topness = clamp(0.5 - (sumV / sumW) * 0.6, 0, 1);
+          const a = clamp(cellA, 0, 1) * c.a * cloudAlpha * (0.78 + hash2(col + 3, row * 7) * 0.22);
+          if (a < 0.09) continue;
+          // scatter the fringe instead of drawing a hard glyph row
+          if (a < 0.34 && hash2(col * 7 + 1, row * 11 + 3) > a / 0.34) continue;
+          const lit = 0.56 + topness * 0.54;
+          const cr = cloudC[0] * 255 * lit, cg = cloudC[1] * 255 * lit, cb = cloudC[2] * 255 * (lit + 0.06);
+          const inv = 1 - a;
+          const mat = cellA > 0.46 ? M.CLOUD2 : M.CLOUD;
+          put(col, row, mat, 1e8, skyR * inv + cr * a, skyG * inv + cg * a, skyB * inv + cb * a);
         }
       }
     }
@@ -2348,11 +2438,88 @@ void main(){
     if (sunP && sunP[1] < ROWS && sunP[1] > -5 && info.sunY > -0.2) {
       const warm = mix3([1, 0.5, 0.25], [1, 0.96, 0.82], clamp(info.sunY * 2, 0, 1));
       splatDisc(sunP[0], sunP[1], 2.4, M.SUN, warm, 1e8, 170);
+      if (sunP[1] > -10) {
+        const R = Math.round(5 + info.day * 8);
+        for (let dy = -R; dy <= R; dy++) {
+          for (let dx = -R; dx <= R; dx++) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 > R * R) continue;
+            if (hash2(Math.round(sunP[0]) + dx * 7, Math.round(sunP[1]) + dy * 5) > 0.5) continue;
+            const a = (1 - Math.sqrt(d2) / R) * 0.42 * (0.4 + info.day * 0.6);
+            put(Math.round(sunP[0]) + dx, Math.round(sunP[1]) + dy, M.HAZE, 1.05e8,
+              warm[0] * 240 * a, warm[1] * 235 * a, warm[2] * 215 * a);
+          }
+        }
+      }
     }
     // moon
     if (moonP && moonP[1] < ROWS && moonP[1] > -5 && info.sunY < 0.3) {
       const vis = clamp(0.35 + info.night * 0.8, 0, 1);
-      splatDisc(moonP[0], moonP[1], 1.7, M.MOON, [0.78, 0.86, 1], 1e8, 150 * vis);
+      splatDisc(moonP[0], moonP[1], 2.7, M.MOON, [0.82, 0.89, 1], 1e8, 180 * vis);
+      if (moonP[1] > -10) {
+        const R = 9;
+        for (let dy = -R; dy <= R; dy++) {
+          for (let dx = -R; dx <= R; dx++) {
+            const d2 = dx * dx + dy * dy;
+            if (d2 > R * R || d2 < 9) continue;
+            if (hash2(Math.round(moonP[0]) + dx * 3, Math.round(moonP[1]) + dy * 5) > 0.55) continue;
+            const a = Math.pow(1 - Math.sqrt(d2) / R, 1.5) * 0.46 * vis;
+            put(Math.round(moonP[0]) + dx, Math.round(moonP[1]) + dy, M.HAZE, 1.05e8, 200 * a, 220 * a, 255 * a);
+          }
+        }
+      }
+    }
+    // the far edge of the world: hazy hills behind a dark, serrated tree line
+    drawSkyline(info, horizon);
+  }
+
+  function drawSkyline(info, horizonRow) {
+    // Three planes of land: a faint ridge, a mid forest, and a near serrated tree line.
+    // They are fixed to the azimuth, so the horizon stays put while you turn.
+    const layers = [
+      { base: 0.055, amp: 0.060, freqs: [1, 3, 8], dens: 0.40, seed: 11, kind: 'hills' },
+      { base: 0.100, amp: 0.095, freqs: [2, 5, 12], dens: 0.54, seed: 37, kind: 'trees' },
+      { base: 0.135, amp: 0.115, freqs: [3, 7, 17], dens: 0.64, seed: 71, kind: 'near' }
+    ];
+    for (const layer of layers) {
+      let colC, rimC;
+      if (layer.kind === 'hills') {
+        colC = mix3(F.fogC, [0.20, 0.28, 0.32], 0.46 + info.day * 0.10);
+        colC = mix3(colC, info.lightCol, info.warm * 0.30);
+        colC = mix3(colC, F.fogC, 0.26);
+        rimC = mix3(colC, F.fogC, 0.45);
+      } else {
+        const dark = layer.kind === 'near' ? [0.010, 0.022, 0.024] : [0.018, 0.034, 0.040];
+        const lit = layer.kind === 'near' ? [0.032, 0.075, 0.058] : [0.045, 0.100, 0.078];
+        colC = mix3(dark, lit, info.day);
+        colC = mix3(colC, info.lightCol, info.warm * 0.14 * info.day);
+        colC = mix3(colC, F.fogC, layer.kind === 'near' ? 0.14 + info.night * 0.08 : 0.24);
+        rimC = mix3(colC, info.lightCol, 0.20 * info.day + 0.10);
+      }
+      for (let col = 0; col < COLS; col++) {
+        const sx = (col + 0.5 - F.cx) / F.kx;
+        const az = Math.atan2(cam.fx + cam.rx * sx, cam.fz + cam.rz * sx);
+        const fr = layer.freqs;
+        const n = Math.sin(az * fr[0] + 1.7) * 0.55 + Math.sin(az * fr[1] + 4.2) * 0.30 + Math.sin(az * fr[2] + 2.1) * 0.15;
+        let elev = layer.base + Math.pow(clamp(0.5 + 0.5 * n, 0, 1), 1.7) * layer.amp;
+        if (layer.kind !== 'hills') {
+          // a serrated crown: some columns carry a taller conifer tip
+          elev += (hash2(col * 3 + 7, layer.seed) - 0.5) * 0.020;
+          if (hash2(col + 23, layer.seed * 3 + 5) > 0.84) elev += 0.016 + hash2(col, layer.seed + 9) * 0.012;
+        }
+        const rise = Math.max(0, Math.round(Math.tan(elev) * F.ky));
+        const top = Math.round(horizonRow) - rise;
+        const last = Math.min(ROWS - 1, Math.round(horizonRow));
+        for (let row = Math.max(0, top); row <= last; row++) {
+          const fall = 1 - clamp((row - top) / Math.max(2, rise + 2), 0, 1);
+          const dens = clamp(layer.dens * (1.18 - 0.28 * fall), 0, 0.98);
+          if (hash2(col * 7 + ((az * 23) | 0) + layer.seed, row * 13 + 3) > dens) continue;
+          const sh = 0.82 + fall * (layer.kind === 'hills' ? 0.10 : 0.30);
+          const cc = fall > 0.86 ? rimC : colC;
+          put(col, row, layer.kind === 'hills' ? M.CLOUD : M.FOREST, 9e7,
+            cc[0] * 255 * sh, cc[1] * 255 * sh, cc[2] * 255 * sh, 0);
+        }
+      }
     }
   }
 
@@ -2380,17 +2547,44 @@ void main(){
     if (pond) {
       const rip = Math.sin(Math.hypot(wx - pond.x, wz - pond.z) * 2.6 - t * 1.8);
       const shimmer = 0.5 + 0.5 * Math.sin(t * 1.3 + wx * 0.9 + wz * 1.3 + rip * 0.8);
+      const wave = Math.sin(wz * 1.7 + t * 1.4 + Math.sin(wx * 0.62) * 1.3) * 0.5
+        + Math.sin(wx * 2.15 - t * 0.95 + wz * 0.35) * 0.5;
+      const crest = clamp(wave * 0.5 + 0.5, 0, 1);
       const dpt = clamp((pond.level - gy) * 0.9, 0, 1);
-      col3 = mix3([0.06, 0.17, 0.22], [0.17, 0.46, 0.50], shimmer * 0.5 * (1 - dpt * 0.5));
-      // still water carries the sky
-      col3 = mix3(col3, F.fogC, 0.34 + shimmer * 0.16);
-      col3 = mix3(col3, info.lightCol, clamp(lum3(info.light) * 0.14, 0, 0.22));
+      // dark, cool depths with a lit skin where the ripples catch the sky
+      col3 = mix3([0.020, 0.072, 0.105], [0.105, 0.275, 0.295], (1 - dpt) * 0.9);
+      col3 = mix3(col3, [0.33, 0.52, 0.54], shimmer * 0.18 * (1 - dpt * 0.35));
+      col3 = mix3(col3, [0.34, 0.60, 0.62], crest * 0.20 * (0.35 + info.day * 0.65));
+      col3 = mix3(col3, [0.015, 0.040, 0.060], (1 - crest) * 0.16);
+      // still water is a mirror first: at grazing angles it carries the sky, close up it is deep
+      const grazing = clamp((r - 2.5) / 18, 0, 1);
+      col3 = mix3(col3, F.skyHor, 0.20 + grazing * 0.36 + shimmer * 0.10);
+      col3 = mix3(col3, info.lightCol, clamp(lum3(info.light) * 0.10, 0, 0.18));
+      col3 = mix3(col3, [0.10, 0.16, 0.27], info.night * 0.26);
+      // a dark, reflected edge where the far bank meets the water
+      const bank = clamp(((Math.hypot(wx - pond.x, wz - pond.z) / pond.r) - 0.78) / 0.22, 0, 1);
+      col3 = mix3(col3, [0.040, 0.085, 0.062], bank * 0.38 * (0.35 + info.day * 0.65));
+      // a pale wet line where the bank meets the water
+      const shore = Math.abs(Math.hypot(wx - pond.x, wz - pond.z) - pond.r * 0.94);
+      const rim = clamp(1 - shore / 1.15, 0, 1);
+      col3 = mix3(col3, mix3([0.34, 0.48, 0.42], [0.55, 0.72, 0.70], info.day), rim * rim * 0.52 * (0.45 + info.day * 0.55));
       const toSun = Math.atan2(info.sun[0], info.sun[2]);
       const ang = Math.atan2(wx - cam.x, wz - cam.z);
-      const glint = Math.pow(Math.max(0, Math.cos(ang - toSun)), 10);
-      col3 = mix3(col3, info.lightCol, glint * 0.34 * (0.25 + info.day * 0.75));
+      const nightGlint = info.night > 0.45;
+      const toLight = nightGlint ? Math.atan2(info.moon[0], info.moon[2]) : toSun;
+      const glint = Math.pow(Math.max(0, Math.cos(ang - toLight)), nightGlint ? 16 : 10);
+      const glintC = nightGlint ? [0.62, 0.76, 1.0] : info.lightCol;
+      col3 = mix3(col3, glintC, glint * (nightGlint ? 0.55 * info.night : 0.34 * (0.25 + info.day * 0.75)));
+      // scattered points of light on the ripples keep the plane from reading as fog
+      const sparkle = hash2(col * 2 + 5, row * 7 + ((t * 1.7) | 0));
+      let sparkleGlow = 0;
+      if (sparkle > 0.958) {
+        const sg = 0.30 + info.day * 0.70;
+        col3 = mix3(col3, [0.58, 0.74, 0.80], 0.42 * sg);
+        sparkleGlow = 26 * sg;
+      }
       mat = M.WATER;
-      glow = 18 + glint * 32;
+      glow = 16 + glint * 30 + rim * 8 + sparkleGlow;
     } else if (pi.d < pi.w * (0.85 + hash2(col, row) * 0.25)) {
       mat = M.PATH;
       col3 = mix3([0.56, 0.47, 0.32], [0.38, 0.40, 0.23], hash2(col + 3, row) * 0.35);
@@ -2440,8 +2634,13 @@ void main(){
     }
     const lit = shade(col3, nx, ny, nz, 1);
     let rr = lit[0] * col3[0] * 255, gg = lit[1] * col3[1] * 255, bb = lit[2] * col3[2] * 255;
-    if (mat === M.WATER) { rr *= 1.1; gg *= 1.1; bb *= 1.1; }
-    else { rr *= 1.03; gg *= 1.03; bb *= 1.03; }
+    if (mat === M.WATER) {
+      // water takes its light from the open sky, not from the warm sun on the grass
+      const wl = [info.ambient[0] * 0.85 + 0.16, info.ambient[1] * 0.85 + 0.19, info.ambient[2] * 0.85 + 0.24];
+      rr = col3[0] * wl[0] * 255 * 1.45;
+      gg = col3[1] * wl[1] * 255 * 1.45;
+      bb = col3[2] * wl[2] * 255 * 1.45;
+    } else { rr *= 1.03; gg *= 1.03; bb *= 1.03; }
     return { mat, r: rr, g: gg, b: bb, glow };
   }
 
@@ -2535,7 +2734,7 @@ void main(){
     if (dist > Q.flowerFar) return;
     if (Q.flowerStep > 1 && dist > 24 && ((idx | 0) % Q.flowerStep)) return;
     if (dx * cam.fx + dz * cam.fz < -2.5 && dist > 5) return;
-    if (dist < 0.3) return;
+    if (dist < 0.9) return;
     const sp = f.sp;
     const grow = f.grow === undefined ? 1 : f.grow;
     if (grow < 0.04) return;
@@ -2662,6 +2861,7 @@ void main(){
       const g = world.grass[gi];
       const dx = g.x - cam.x, dz = g.z - cam.z;
       const dist = Math.hypot(dx, dz);
+      if (dist < 1.6) continue;
       if (dist > Q.grassFar + (g.reed ? 8 : 0)) continue;
       if (Q.grassStep > 1 && dist > 26 && (gi % Q.grassStep)) continue;
       if (dx * cam.fx + dz * cam.fz < -2 && dist > 4) continue;
@@ -2770,10 +2970,16 @@ void main(){
         const col3 = T.leafRGB[lf.ci];
         const nrm = domeNormal(lf.x / (tr.spread + 0.01), 0.4 + lf.y / (tr.height + 0.01) * 0.4, NORMAL_TMP);
         const lit = shade(col3, nrm[0], nrm[1], nrm[2], lf.jitter);
+        const tall = clamp((lf.y - tr.height * 0.48) / Math.max(1, tr.height * 0.5), 0, 1);
         for (let oy = -ir; oy <= ir; oy++) {
           for (let ox = -ir; ox <= ir; ox++) {
-            if (ox * ox + oy * oy > ir * ir + ir) continue;
-            const sh = 0.8 + hash2(li * 7 + ox, oy * 13 + ti) * 0.4;
+            const d2 = ox * ox + oy * oy;
+            if (d2 > ir * ir + ir) continue;
+            // ragged rim and a few holes: a canopy, not a green rectangle
+            const edge = Math.sqrt(d2) / (ir + 0.7);
+            if (edge > 0.55 && hash2(li * 29 + ox * 5, oy * 17 + ti) < (edge - 0.55) * 1.5) continue;
+            if (ir >= 2 && hash2(li * 17 + ox * 3, oy * 11 + ti) < 0.14) continue;
+            const sh = (0.72 + hash2(li * 7 + ox, oy * 13 + ti) * 0.52) * (0.80 + tall * 0.34 - oy * 0.035 / Math.max(1, ir));
             put(Math.round(p[0]) + ox, Math.round(p[1]) + oy, M.LEAF, dist + 0.6 + oy * 0.01,
               lit[0] * col3[0] * 255 * sh * fade, lit[1] * col3[1] * 255 * sh * fade, lit[2] * col3[2] * 255 * sh * fade, crownGlow);
           }
@@ -3004,14 +3210,40 @@ void main(){
       const dist = Math.hypot(x - cam.x, z - cam.z);
       if (dist > Q.fireflyFar) continue;
       const blink = Math.max(0, Math.sin(t * f.blink + f.phase * 3));
-      if (blink < 0.25) continue;
       const p = project(x, y, z);
       if (!p) continue;
-      const a = blink * fVis;
+      const a = 0.16 + blink * 0.92 * fVis;
       const hue = f.hue;
-      put(Math.round(p[0]), Math.round(p[1]), M.GLOW, dist, hue[0] * 255 * a, hue[1] * 255 * a, hue[2] * 255 * a, 220 * a);
-      if (dist < 22 && a > 0.5) {
-        put(Math.round(p[0]) + 1, Math.round(p[1]), M.GLOW, dist + 0.1, hue[0] * 120 * a, hue[1] * 160 * a, hue[2] * 60 * a, 100 * a);
+      put(Math.round(p[0]), Math.round(p[1]), M.GLOW, dist, hue[0] * 255 * a, hue[1] * 255 * a, hue[2] * 255 * a, 240 * a);
+      if (blink > 0.35 && dist < 30) {
+        put(Math.round(p[0]) + 1, Math.round(p[1]), M.GLOW, dist + 0.1, hue[0] * 150 * a, hue[1] * 190 * a, hue[2] * 80 * a, 110 * a);
+        put(Math.round(p[0]) - 1, Math.round(p[1]) + 1, M.SPARK, dist + 0.2, hue[0] * 90 * a, hue[1] * 120 * a, hue[2] * 50 * a, 40 * a);
+      }
+    }
+    // a local drift of motes, so the near meadow glitters even where the swarms are thin
+    if (night > 0.35) {
+      const cell = 5;
+      const gx0 = Math.floor(cam.x / cell), gz0 = Math.floor(cam.z / cell);
+      for (let gz = -2; gz <= 2; gz++) {
+        for (let gx = -2; gx <= 2; gx++) {
+          const h = hash2(gx0 + gx * 7 + 13, gz0 + gz * 11 + 5);
+          if (h < 0.42) continue;
+          const hx = (gx0 + gx) * cell + hash2(gx0 + gx, gz0 + gz) * cell;
+          const hz = (gz0 + gz) * cell + hash2(gx0 + gx + 9, gz0 + gz + 3) * cell;
+          const x = hx + Math.sin(t * (0.22 + h * 0.3) + h * 9) * 1.1;
+          const z = hz + Math.cos(t * (0.18 + h * 0.24) + h * 7) * 1.1;
+          const dist = Math.hypot(x - cam.x, z - cam.z);
+          if (dist < 1.2 || dist > 15) continue;
+          const y = sampleHeight(x, z) + 0.55 + (h * 53 % 1) * 1.5 + Math.sin(t * 0.7 + h * 12) * 0.3;
+          const p = project(x, y, z);
+          if (!p) continue;
+          const bl = Math.max(0, Math.sin(t * (0.8 + h * 1.4) + h * 30));
+          const a = (0.10 + bl * 0.90) * (1 - dist / 17) * clamp(night * 1.3, 0, 1);
+          const warm = h > 0.7;
+          const hue = warm ? [0.92, 1, 0.55] : [0.55, 0.95, 0.8];
+          put(Math.round(p[0]), Math.round(p[1]), M.GLOW, dist, hue[0] * 255 * a, hue[1] * 255 * a, hue[2] * 255 * a, 260 * a);
+          if (bl > 0.5) put(Math.round(p[0]) + 1, Math.round(p[1]) + 1, M.SPARK, dist + 0.1, hue[0] * 90 * a, hue[1] * 110 * a, hue[2] * 60 * a, 60 * a);
+        }
       }
     }
   }
@@ -4154,7 +4386,7 @@ void main(){
     requestAnimationFrame(loop);
   }
 
-  window.__ww = { player, state, world, GLADES, PONDS, F, buf, render: renderScene, step: (ms) => loop(state.lastFrame + ms), COLS: () => COLS, ROWS: () => ROWS,
+  window.__ww = { player, state, world, GLADES, PONDS, F, buf, clouds: CLOUDS, render: renderScene, step: (ms) => loop(state.lastFrame + ms), COLS: () => COLS, ROWS: () => ROWS,
     setQuality, quality: () => ({ tier: state.tier, auto: state.qualityAuto, id: Q.id, cols: COLS, rows: ROWS, glow: Q.glow, mist: Q.mist }),
     glInfo: () => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } };
   init();
