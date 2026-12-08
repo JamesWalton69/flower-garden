@@ -407,37 +407,37 @@
   // the two WebGL passes inside a phone's frame budget.
   const PROFILES = {
     mobile: [
-      { id: 'low', dpr: 1.15, cell: 6.4, minCols: 56, maxCols: 120, maxRows: 96, maxCells: 6200,
-        terrainStep: 0.045, flowerFar: 38, flowerStep: 2, grassFar: 30, grassStep: 2, grassBlades: 2,
-        treeFar: 86, leafCap: 1, bushFar: 46, rockFar: 52, propFar: 28, lampFar: 62, waterFar: 44,
-        archFar: 46, dressFar: 38, bugFar: 26, fireflyFar: 34, airStride: 2, starStride: 2,
+      { id: 'low', dpr: 1.15, cell: 6.0, minCols: 56, maxCols: 120, maxRows: 96, maxCells: 7000,
+        terrainStep: 0.04, flowerFar: 44, flowerStep: 2, grassFar: 34, grassStep: 2, grassBlades: 3,
+        treeFar: 96, leafCap: 1, bushFar: 54, rockFar: 60, propFar: 34, lampFar: 66, waterFar: 48,
+        archFar: 50, dressFar: 44, bugFar: 32, fireflyFar: 38, airStride: 2, starStride: 2,
         mist: false, glow: false },
-      { id: 'medium', dpr: 1.5, cell: 5.2, minCols: 64, maxCols: 180, maxRows: 116, maxCells: 10000,
-        terrainStep: 0.036, flowerFar: 48, flowerStep: 1, grassFar: 36, grassStep: 1, grassBlades: 3,
-        treeFar: 104, leafCap: 2, bushFar: 54, rockFar: 60, propFar: 34, lampFar: 72, waterFar: 52,
-        archFar: 52, dressFar: 44, bugFar: 30, fireflyFar: 40, airStride: 1, starStride: 1,
+      { id: 'medium', dpr: 1.5, cell: 5.1, minCols: 64, maxCols: 180, maxRows: 116, maxCells: 11800,
+        terrainStep: 0.032, flowerFar: 52, flowerStep: 1, grassFar: 38, grassStep: 1, grassBlades: 3,
+        treeFar: 114, leafCap: 2, bushFar: 62, rockFar: 68, propFar: 38, lampFar: 78, waterFar: 58,
+        archFar: 58, dressFar: 52, bugFar: 36, fireflyFar: 46, airStride: 1, starStride: 1,
         mist: true, glow: true },
-      { id: 'high', dpr: 2, cell: 4.8, minCols: 76, maxCols: 220, maxRows: 132, maxCells: 14000,
-        terrainStep: 0.03, flowerFar: 58, flowerStep: 1, grassFar: 38, grassStep: 1, grassBlades: 3,
-        treeFar: 118, leafCap: 2, bushFar: 62, rockFar: 70, propFar: 40, lampFar: 80, waterFar: 60,
-        archFar: 55, dressFar: 48, bugFar: 34, fireflyFar: 44, airStride: 1, starStride: 1,
+      { id: 'high', dpr: 2, cell: 4.6, minCols: 76, maxCols: 240, maxRows: 140, maxCells: 16500,
+        terrainStep: 0.026, flowerFar: 60, flowerStep: 1, grassFar: 44, grassStep: 1, grassBlades: 4,
+        treeFar: 130, leafCap: 3, bushFar: 72, rockFar: 80, propFar: 46, lampFar: 88, waterFar: 68,
+        archFar: 62, dressFar: 58, bugFar: 44, fireflyFar: 52, airStride: 1, starStride: 1,
         mist: true, glow: true }
     ],
     desktop: [
-      { id: 'low', dpr: 1.25, cell: 9.6, minCols: 112, maxCols: 196, maxRows: 124, maxCells: 16000,
-        terrainStep: 0.042, flowerFar: 48, flowerStep: 2, grassFar: 32, grassStep: 2, grassBlades: 3,
-        treeFar: 94, leafCap: 1, bushFar: 50, rockFar: 56, propFar: 32, lampFar: 68, waterFar: 48,
-        archFar: 48, dressFar: 42, bugFar: 28, fireflyFar: 36, airStride: 2, starStride: 2,
+      { id: 'low', dpr: 1.25, cell: 9.0, minCols: 112, maxCols: 196, maxRows: 124, maxCells: 18000,
+        terrainStep: 0.038, flowerFar: 54, flowerStep: 2, grassFar: 38, grassStep: 2, grassBlades: 4,
+        treeFar: 104, leafCap: 2, bushFar: 58, rockFar: 64, propFar: 40, lampFar: 72, waterFar: 52,
+        archFar: 52, dressFar: 50, bugFar: 34, fireflyFar: 42, airStride: 2, starStride: 2,
         mist: true, glow: false },
-      { id: 'medium', dpr: 1.6, cell: 8.8, minCols: 124, maxCols: 224, maxRows: 142, maxCells: 22000,
-        terrainStep: 0.034, flowerFar: 54, flowerStep: 1, grassFar: 36, grassStep: 1, grassBlades: 3,
-        treeFar: 110, leafCap: 2, bushFar: 58, rockFar: 64, propFar: 36, lampFar: 76, waterFar: 54,
-        archFar: 52, dressFar: 46, bugFar: 32, fireflyFar: 42, airStride: 1, starStride: 1,
+      { id: 'medium', dpr: 1.6, cell: 8.3, minCols: 124, maxCols: 248, maxRows: 150, maxCells: 26000,
+        terrainStep: 0.03, flowerFar: 58, flowerStep: 1, grassFar: 40, grassStep: 1, grassBlades: 3,
+        treeFar: 122, leafCap: 2, bushFar: 68, rockFar: 74, propFar: 42, lampFar: 84, waterFar: 62,
+        archFar: 60, dressFar: 56, bugFar: 40, fireflyFar: 50, airStride: 1, starStride: 1,
         mist: true, glow: true },
-      { id: 'high', dpr: 2, cell: 8.2, minCols: 138, maxCols: 248, maxRows: 150, maxCells: 30000,
-        terrainStep: 0.03, flowerFar: 58, flowerStep: 1, grassFar: 38, grassStep: 1, grassBlades: 3,
-        treeFar: 118, leafCap: 2, bushFar: 62, rockFar: 70, propFar: 40, lampFar: 80, waterFar: 60,
-        archFar: 55, dressFar: 48, bugFar: 34, fireflyFar: 44, airStride: 1, starStride: 1,
+      { id: 'high', dpr: 2, cell: 7.4, minCols: 138, maxCols: 288, maxRows: 168, maxCells: 38000,
+        terrainStep: 0.026, flowerFar: 62, flowerStep: 1, grassFar: 44, grassStep: 1, grassBlades: 4,
+        treeFar: 132, leafCap: 3, bushFar: 76, rockFar: 84, propFar: 48, lampFar: 92, waterFar: 72,
+        archFar: 66, dressFar: 62, bugFar: 46, fireflyFar: 56, airStride: 1, starStride: 1,
         mist: true, glow: true }
     ]
   };
@@ -577,41 +577,46 @@
         const a = path.pts[si], b = path.pts[si + 1];
         const dx = b[0] - a[0], dz = b[1] - a[1];
         const len = Math.hypot(dx, dz);
-        const steps = Math.max(1, Math.floor(len / 2.4));
+        const steps = Math.max(1, Math.floor(len / 1.35));
         for (let k = 0; k < steps; k++) {
           const t = (k + 0.5) / steps;
           const px = a[0] + dx * t, pz = a[1] + dz * t;
           const nx = -dz / len, nz = dx / len;
           for (const side of [-1, 1]) {
-            if (rng() < 0.18) continue;
-            const off = path.width + 0.9 + rng() * 3.3;
+            if (rng() < 0.08) continue;
+            const off = path.width + 0.75 + rng() * 3.8;
             const fx = px + nx * off * side, fz = pz + nz * off * side;
             if (!groundValid(fx, fz, 0.15) || nearTrunk(fx, fz, 0.2)) continue;
             const g = nearGlade(fx, fz, 3);
             const sp = gladeSpecies(g, rng, rng() < 0.3);
             addFlower(fx, fz, sp, 0.85 + rng() * 0.45);
-            if (rng() < 0.5) {
+            if (rng() < 0.8) {
               const fx2 = fx + nx * side * (0.4 + rng() * 1.4) + (rng() - 0.5) * 1.4;
               const fz2 = fz + nz * side * (0.4 + rng() * 1.4) + (rng() - 0.5) * 1.4;
               if (groundValid(fx2, fz2, 0.1)) addFlower(fx2, fz2, gladeSpecies(g, rng, true), 0.85 + rng() * 0.5);
+            }
+            if (rng() < 0.45) {
+              const fx3 = fx - nx * side * (0.3 + rng() * 1.2) + (rng() - 0.5) * 1.8;
+              const fz3 = fz - nz * side * (0.3 + rng() * 1.2) + (rng() - 0.5) * 1.8;
+              if (groundValid(fx3, fz3, 0.1)) addFlower(fx3, fz3, gladeSpecies(g, rng, rng() < 0.4), 0.8 + rng() * 0.5);
             }
           }
         }
       }
     }
     // free-standing meadow drifts
-    for (let c = 0; c < 132; c++) {
+    for (let c = 0; c < 165; c++) {
       let tries = 0, cx = 0, cz = 0;
       do {
         cx = (rng() * 2 - 1) * 82; cz = (rng() * 2 - 1) * 82; tries++;
       } while ((!groundValid(cx, cz, 0.5) || nearTrunk(cx, cz, 1.2) || Math.hypot(cx - player.x, cz - player.z) < 4) && tries < 40);
       if (tries >= 40) continue;
       const g = nearGlade(cx, cz, 10);
-      plantFlowerBed(cx, cz, 1.2 + rng() * 2.2, 4 + (rng() * 9 | 0), g, 0.18);
+      plantFlowerBed(cx, cz, 1.4 + rng() * 2.6, 6 + (rng() * 10 | 0), g, 0.18);
     }
     // glade gardens
     for (const g of GLADES) {
-      const ringCount = g.id === 'willow' ? 26 : 22;
+      const ringCount = g.id === 'willow' ? 38 : 34;
       for (let i = 0; i < ringCount; i++) {
         const a = (i / ringCount) * TAU + rng() * 0.3;
         const rr = g.r * (0.38 + rng() * 0.52);
@@ -623,21 +628,21 @@
       }
       // a few oversized signature blooms
       const sig = g.id === 'moon' ? SPECIES[8] : g.id === 'ember' ? SPECIES[7] : g.id === 'arch' ? SPECIES[4] : g.id === 'star' ? SPECIES[11] : SPECIES[12];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 8; i++) {
         const a = rng() * TAU, rr = 1.2 + rng() * (g.r * 0.62);
         const fx = g.x + Math.cos(a) * rr, fz = g.z + Math.sin(a) * rr;
         if (groundValid(fx, fz, 0) && !inPond(fx, fz)) addFlower(fx, fz, sig, 1.35 + rng() * 0.4);
       }
     }
     // start clearing: keep a little breathing room but a ring of welcome
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 115; i++) {
       const a = rng() * TAU, rr = 2.6 + Math.sqrt(rng()) * 7.5;
       const fx = player.x + Math.cos(a) * rr, fz = player.z + Math.sin(a) * rr;
       if (groundValid(fx, fz, 0.2)) addFlower(fx, fz, gladeSpecies(null, rng, rng() < 0.35), 0.85 + rng() * 0.45);
     }
     // framing blooms along the opening path
     const fx0 = 0.958, fz0 = 0.287, nx0 = -0.287, nz0 = 0.958;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 26; i++) {
       const ahead = 3 + rng() * 10;
       const side = (i % 2 ? 1 : -1) * (1.5 + rng() * 2.4);
       const fx = player.x + fx0 * ahead + nx0 * side;
@@ -652,7 +657,7 @@
     const y = sampleHeight(x, z);
     const fresh = opts && opts.reed;
     const blades = [];
-    const n = fresh ? 5 + (rng() * 4 | 0) : 5 + (rng() * 4 | 0);
+    const n = fresh ? 7 + (rng() * 5 | 0) : 5 + (rng() * 4 | 0);
     for (let i = 0; i < n; i++) {
       const a = rng() * TAU;
       blades.push({
@@ -668,7 +673,7 @@
   function buildGrass() {
     const accepted = [];
     let tries = 0;
-    while (accepted.length < 6500 && tries < 26000) {
+    while (accepted.length < 8800 && tries < 38000) {
       tries++;
       const x = (rng() * 2 - 1) * 88, z = (rng() * 2 - 1) * 88;
       const pi = pathInfo(x, z);
@@ -684,9 +689,9 @@
         const a = path.pts[si], b = path.pts[si + 1];
         const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
         const nx = -dz / len, nz = dx / len;
-        const steps = Math.floor(len / 1.35);
+        const steps = Math.floor(len / 0.9);
         for (let k = 0; k < steps; k++) {
-          if (rng() < 0.3) continue;
+          if (rng() < 0.16) continue;
           const t = (k + rng()) / steps;
           const side = rng() < 0.5 ? -1 : 1;
           const off = path.width * 0.72 + rng() * 1.25;
@@ -698,7 +703,7 @@
     }
     // reeds around the water
     for (const p of PONDS) {
-      for (let i = 0; i < 62; i++) {
+      for (let i = 0; i < 95; i++) {
         const a = rng() * TAU, rr = p.r * (0.98 + rng() * 0.2);
         const x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr;
         if (sampleHeight(x, z) < p.level + 0.02) continue;
@@ -714,8 +719,8 @@
   function addTree(x, z, type, height, spread, trunkR, border) {
     const T = TREE_TYPES[type];
     const tr = { x, z, y: sampleHeight(x, z), type, height, spread, trunkR, border: !!border, phase: rng() * TAU, leanX: (rng() - 0.5) * 0.8, leanZ: (rng() - 0.5) * 0.8, leaves: [], branches: [] };
-    const lobeCount = border ? 5 : 9 + (rng() * 5 | 0);
-    const perLobe = border ? 7 : 6;
+    const lobeCount = border ? 6 : 11 + (rng() * 5 | 0);
+    const perLobe = border ? 8 : 7;
     const crownY = height * T.crown;
     for (let l = 0; l < lobeCount; l++) {
       const ang = rng() * TAU, rad = Math.sqrt(rng()) * spread * 0.66;
@@ -733,12 +738,12 @@
         const idx = Math.min(T.leafRGB.length - 1, Math.floor(hi * T.leafRGB.length));
         tr.leaves.push({
           x: lx + ox, y: ly + oy, z: lz + oz,
-          s: spread * (0.055 + rng() * 0.075) * (border ? 1.5 : 1),
+          s: spread * (0.072 + rng() * 0.09) * (border ? 1.5 : 1),
           ci: idx, jitter: 0.78 + rng() * 0.44, phase: rng() * TAU
         });
       }
     }
-    for (let b = 0; b < (border ? 2 : 4); b++) {
+    for (let b = 0; b < (border ? 3 : 6); b++) {
       const ang = rng() * TAU, bh = height * (0.42 + rng() * 0.28);
       const ex = Math.cos(ang) * spread * (0.42 + rng() * 0.3);
       const ez = Math.sin(ang) * spread * (0.42 + rng() * 0.3);
@@ -747,7 +752,7 @@
     // elder trees carry amber berry clusters
     if (type === 'elder') {
       tr.berries = [];
-      for (let bi = 0; bi < 9; bi++) {
+      for (let bi = 0; bi < 14; bi++) {
         const lf = tr.leaves[(rng() * tr.leaves.length) | 0];
         tr.berries.push({ x: lf.x + (rng() - 0.5) * 0.22, y: lf.y - 0.08 - rng() * 0.22, z: lf.z + (rng() - 0.5) * 0.22 });
       }
@@ -767,7 +772,7 @@
     addTree(15.6, -8.6, 'blossom', 6.8, 3.6, 0.3);
     // wandering specimen trees
     let placed = 0, tries = 0;
-    while (placed < 17 && tries < 220) {
+    while (placed < 27 && tries < 380) {
       tries++;
       const x = (rng() * 2 - 1) * 74, z = (rng() * 2 - 1) * 74;
       const pi = pathInfo(x, z);
@@ -775,21 +780,21 @@
       if (Math.hypot(x - player.x, z - player.z) < 9) continue;
       if (nearestPond(x, z).d < 9) continue;
       if (nearGlade(x, z, 3.5)) continue;
-      if (world.trees.some(t => Math.hypot(t.x - x, t.z - z) < 9)) continue;
+      if (world.trees.some(t => Math.hypot(t.x - x, t.z - z) < 7.2)) continue;
       const type = pick(rng, ['oak', 'oak', 'birch', 'blossom', 'elder', 'willow']);
       addTree(x, z, type, 5.8 + rng() * 3.4, 3.2 + rng() * 2.4, 0.28 + rng() * 0.16);
       placed++;
     }
     // the hedge that holds the world
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * TAU + rng() * 0.06;
-      const r = 93 + rng() * 9;
+    for (let i = 0; i < 84; i++) {
+      const a = (i / 84) * TAU + rng() * 0.06;
+      const r = 92 + rng() * 8;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      addTree(x, z, 'border', 7 + rng() * 5, 3.4 + rng() * 2.6, 0.5, true);
+      addTree(x, z, 'border', 7 + rng() * 5, 3.8 + rng() * 2.8, 0.5, true);
     }
-    for (let i = 0; i < 44; i++) {
-      const a = (i / 44) * TAU + rng() * 0.1;
-      const r = 100 + rng() * 7;
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * TAU + rng() * 0.1;
+      const r = 99 + rng() * 7;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
       addTree(x, z, 'border', 9 + rng() * 6, 4 + rng() * 3, 0.5, true);
     }
@@ -798,13 +803,13 @@
   function addBush(x, z, type, scale) {
     const T = TREE_TYPES[type];
     const b = { x, z, y: sampleHeight(x, z), type, scale, phase: rng() * TAU, leaves: [] };
-    const count = 9 + (rng() * 8 | 0);
+    const count = 15 + (rng() * 9 | 0);
     for (let i = 0; i < count; i++) {
       const a = rng() * TAU, rr = Math.sqrt(rng()) * scale;
       b.leaves.push({
         dx: Math.cos(a) * rr, dz: Math.sin(a) * rr,
         dy: 0.25 + rng() * scale * 0.75,
-        s: 0.14 * scale + rng() * 0.15 * scale,
+        s: 0.17 * scale + rng() * 0.18 * scale,
         ci: Math.min(4, Math.floor(clamp(0.35 + rng() * 0.65, 0, 0.999) * 5)),
         jitter: 0.75 + rng() * 0.45
       });
@@ -815,7 +820,7 @@
   function addRock(x, z, scale, mossy) {
     const y = sampleHeight(x, z);
     const pts = [];
-    const count = 6 + (rng() * 6 | 0);
+    const count = 9 + (rng() * 7 | 0);
     for (let i = 0; i < count; i++) {
       const a = rng() * TAU, rr = Math.sqrt(rng()) * scale;
       pts.push({
@@ -829,7 +834,7 @@
   }
 
   function buildUnderstory() {
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 125; i++) {
       let x, z, ok = false;
       for (let k = 0; k < 30 && !ok; k++) {
         x = (rng() * 2 - 1) * 78; z = (rng() * 2 - 1) * 78;
@@ -839,7 +844,7 @@
       if (!ok) continue;
       addBush(x, z, pick(rng, ['oak', 'birch', 'blossom', 'willow']), 0.9 + rng() * 0.9);
     }
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 58; i++) {
       let x, z, ok = false;
       for (let k = 0; k < 26 && !ok; k++) {
         x = (rng() * 2 - 1) * 82; z = (rng() * 2 - 1) * 82;
@@ -862,20 +867,20 @@
     // lily pads
     world.pads = [];
     const wg = gladeById('willow');
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 34; i++) {
       const a = rng() * TAU, rr = Math.sqrt(rng()) * wg.r * 0.8;
       const x = wg.x + Math.cos(a) * rr, z = wg.z + Math.sin(a) * rr;
       if (!inPond(x, z)) continue;
       world.pads.push({ x, z, r: 0.3 + rng() * 0.5, phase: rng() * TAU });
     }
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const p = PONDS[1];
       const a = rng() * TAU, rr = Math.sqrt(rng()) * p.r * 0.7;
       const x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr;
       if (inPond(x, z)) world.pads.push({ x, z, r: 0.25 + rng() * 0.4, phase: rng() * TAU });
     }
     world.lotuses = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 10; i++) {
       if (!world.pads.length) break;
       const pad = world.pads[(rng() * world.pads.length) | 0];
       world.lotuses.push({ x: pad.x + (rng() - 0.5) * 0.15, z: pad.z + (rng() - 0.5) * 0.15, phase: rng() * TAU, scale: 0.8 + rng() * 0.6 });
@@ -916,7 +921,7 @@
       { x: PONDS[0].x, z: PONDS[0].z }, { x: PONDS[1].x, z: PONDS[1].z },
       { x: 0, z: 0 }, { x: 20, z: 20 }, { x: -40, z: -10 }, { x: 30, z: -30 }
     ];
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 38; i++) {
       const h = homes[(rng() * homes.length) | 0];
       world.butterflies.push({
         hx: h.x + (rng() - 0.5) * 14, hz: h.z + (rng() - 0.5) * 14,
@@ -925,7 +930,7 @@
         col: pick(rng, [[1, 0.62, 0.2], [0.55, 0.78, 1], [1, 0.8, 0.25], [0.85, 0.45, 0.9], [1, 0.45, 0.35]])
       });
     }
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 210; i++) {
       const h = homes[(rng() * homes.length) | 0];
       const duskHome = rng() < 0.65;
       world.fireflies.push({
@@ -949,7 +954,7 @@
         kind, x, z, y: sampleHeight(x, z), phase: rng() * TAU, rot: rng() * TAU, scale: 0.7 + rng() * 0.7
       }, extra || {}));
     };
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 380; i++) {
       const tr = world.trees[(rng() * world.trees.length) | 0];
       const a = rng() * TAU, rr = tr.trunkR + 0.5 + rng() * 4.2;
       const cap = pick(rng, ['#c9502e', '#d97a33', '#e8dcc0', '#b03a5a', '#8a6a3a']);
@@ -957,7 +962,7 @@
         capRGB: hexRGB(cap), size: 0.55 + rng() * 0.95
       });
     }
-    for (let i = 0; i < 460; i++) {
+    for (let i = 0; i < 580; i++) {
       let x, z;
       if (i % 3 === 0) {
         const p = PONDS[i % 2], a = rng() * TAU, rr = p.r * (1.04 + rng() * 0.5);
@@ -969,18 +974,18 @@
       }
       addProp('fern', x, z, { size: 0.6 + rng() * 0.8 });
     }
-    for (let i = 0; i < 340; i++) {
+    for (let i = 0; i < 440; i++) {
       const x = (rng() * 2 - 1) * 82, z = (rng() * 2 - 1) * 82;
       addProp(rng() < 0.72 ? 'clover' : 'pebble', x, z, { size: 0.5 + rng() * 0.9 });
     }
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 42; i++) {
       const x = (rng() * 2 - 1) * 72, z = (rng() * 2 - 1) * 72;
       if (pathInfo(x, z).d < 2.2) continue;
       addProp('log', x, z, { len: 1.4 + rng() * 1.9, ang: rng() * TAU, size: 0.8 + rng() * 0.6 });
     }
     // cattails standing in the shallows
     for (const p of PONDS) {
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 24; i++) {
         const a = rng() * TAU, rr = p.r * (0.84 + rng() * 0.18);
         const x = p.x + Math.cos(a) * rr, z = p.z + Math.sin(a) * rr;
         if (Math.hypot(x, z) > 88) continue;
@@ -991,7 +996,7 @@
       }
     }
     // fairy rings of mushrooms in open meadow
-    for (let ring = 0; ring < 7; ring++) {
+    for (let ring = 0; ring < 9; ring++) {
       let cx = 0, cz = 0, ok = false;
       for (let k = 0; k < 30 && !ok; k++) {
         cx = (rng() * 2 - 1) * 70; cz = (rng() * 2 - 1) * 70;
@@ -1008,7 +1013,7 @@
   }
 
   function buildCritters() {
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 48; i++) {
       const g = GLADES[(rng() * GLADES.length) | 0];
       const a = rng() * TAU, rr = Math.sqrt(rng()) * g.r;
       world.bees.push({
@@ -1016,7 +1021,7 @@
         speed: 0.8 + rng() * 1.8, phase: rng() * TAU, yOff: 0.4 + rng() * 1.1
       });
     }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       world.birds.push({
         r: 22 + rng() * 50, speed: 0.012 + rng() * 0.03, phase: rng() * TAU,
         y: 13 + rng() * 16, scale: 0.7 + rng() * 0.6
@@ -1048,14 +1053,14 @@
   }
 
   function buildParticles() {
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 170; i++) {
       world.pollen.push({
         ox: (rng() * 2 - 1) * 16, oy: (rng() * 2 - 1) * 7 + 2, oz: (rng() * 2 - 1) * 16,
         phase: rng() * TAU, drift: 0.3 + rng() * 0.7, size: 0.6 + rng() * 1.2,
         warm: rng() < 0.65
       });
     }
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 90; i++) {
       world.petals.push({
         ox: (rng() * 2 - 1) * 12, oy: 2 + rng() * 4, oz: (rng() * 2 - 1) * 12,
         phase: rng() * TAU, vy: 0.16 + rng() * 0.35, rot: rng() * TAU,
@@ -1649,13 +1654,16 @@ void main(){
         h: band === 0 ? 0.040 + CR() * 0.020 : band === 1 ? 0.050 + CR() * 0.024 : 0.038 + CR() * 0.018,
         a: 0.66 + CR() * 0.28, drift: (CR() - 0.5) * 0.010, puffs: []
       };
-      const pn = 6 + (CR() * 3 | 0);
+      const pn = 7 + (CR() * 3 | 0);
       for (let p = 0; p < pn; p++) {
+        // taper puffs mildly toward the edges so banks read as lumpy cumulus, not rectangles
+        const du = (CR() - 0.5) * 1.2;
+        const taper = Math.max(0.25, 1 - Math.abs(du) / 0.85);
         c.puffs.push({
-          du: (CR() - 0.5) * 1.2,
-          dv: (CR() - 0.5) * 0.9,
-          s: 0.50 + CR() * 0.55,
-          a: 0.28 + CR() * 0.30
+          du,
+          dv: (CR() - 0.5) * 0.9 * (0.65 + 0.5 * taper) - (1 - taper) * 0.08,
+          s: (0.50 + CR() * 0.55) * (0.8 + 0.3 * taper),
+          a: (0.28 + CR() * 0.30) * (0.75 + 0.35 * taper)
         });
       }
       CLOUDS.push(c);
@@ -2185,12 +2193,15 @@ void main(){
     // stem
     const stemLit = shade(sp.stemRGB, cam.rx, cam.ry, cam.rz, 0.9);
     const stemC = [stemLit[0] * sp.stemRGB[0] * 255 * fade, stemLit[1] * sp.stemRGB[1] * 255 * fade, stemLit[2] * sp.stemRGB[2] * 255 * fade];
-    drawSegment(baseX, f.y, baseZ, midX, midY, midZ, M.STEM, stemC, stemC, dist + 0.3, dist + 0.22);
-    drawSegment(midX, midY, midZ, headX, headY - sp.head * f.scale * 0.6, headZ, M.STEM, stemC, stemC, dist + 0.22, dist + 0.1);
+    // far blooms are a coloured head only: stems and leaves are sub-cell out there
+    if (dist < 42) {
+      drawSegment(baseX, f.y, baseZ, midX, midY, midZ, M.STEM, stemC, stemC, dist + 0.3, dist + 0.22);
+      drawSegment(midX, midY, midZ, headX, headY - sp.head * f.scale * 0.6, headZ, M.STEM, stemC, stemC, dist + 0.22, dist + 0.1);
+    }
 
     // leaves
     const leafH = f.y + hh * 0.32;
-    for (let li = 0; li < sp.leaves; li++) {
+    for (let li = 0; dist < 42 && li < sp.leaves; li++) {
       const a = f.yaw + li * 2.2 + 0.6;
       const lx = f.x + Math.cos(a) * 0.16 * f.scale + px * 0.5;
       const lz = f.z + Math.sin(a) * 0.16 * f.scale + pz * 0.5;
@@ -2295,7 +2306,8 @@ void main(){
       const part = partOffset(g.x, g.z);
       const baseP = project(g.x, g.y, g.z);
       if (!baseP) continue;
-      const maxBlades = dist > 24 ? Math.min(Q.grassBlades, g.blades.length) : g.blades.length;
+      const maxBlades = dist > 34 ? Math.min(2, g.blades.length)
+        : dist > 22 ? Math.min(Q.grassBlades, g.blades.length) : g.blades.length;
       for (let bi = 0; bi < maxBlades; bi++) {
         const b = g.blades[bi];
         const phase = g.phase + b.phase + (g.x + g.z) * 0.18;
@@ -2385,7 +2397,7 @@ void main(){
       // crown
       const night = F.info.night;
       const crownGlow = (T === TREE_TYPES.blossom ? 20 : 0) + night * 6;
-      const cap = dist > 55 ? 1 : Q.leafCap;
+      const cap = dist > 42 ? 1 : Q.leafCap;
       for (let li = 0; li < tr.leaves.length; li++) {
         const lf = tr.leaves[li];
         const lsway = Math.sin(t * 1.2 + lf.phase + tr.phase) * 0.05 * w.strength;
@@ -2404,8 +2416,8 @@ void main(){
             if (d2 > ir * ir + ir) continue;
             // ragged rim and a few holes: a canopy, not a green rectangle
             const edge = Math.sqrt(d2) / (ir + 0.7);
-            if (edge > 0.55 && hash2(li * 29 + ox * 5, oy * 17 + ti) < (edge - 0.55) * 1.5) continue;
-            if (ir >= 2 && hash2(li * 17 + ox * 3, oy * 11 + ti) < 0.14) continue;
+            if (edge > 0.62 && hash2(li * 29 + ox * 5, oy * 17 + ti) < (edge - 0.62) * 1.1) continue;
+            if (ir >= 2 && hash2(li * 17 + ox * 3, oy * 11 + ti) < 0.06) continue;
             const sh = (0.72 + hash2(li * 7 + ox, oy * 13 + ti) * 0.52) * (0.80 + tall * 0.34 - oy * 0.035 / Math.max(1, ir));
             put(Math.round(p[0]) + ox, Math.round(p[1]) + oy, M.LEAF, dist + 0.6 + oy * 0.01,
               lit[0] * col3[0] * 255 * sh * fade, lit[1] * col3[1] * 255 * sh * fade, lit[2] * col3[2] * 255 * sh * fade, crownGlow);
