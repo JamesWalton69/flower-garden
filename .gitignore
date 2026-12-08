@@ -1,0 +1,12 @@
+# backups / editor cruft
+*.bak
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+
+# local test artifacts
+_diag*.html
+_diag.js
+_shot*.html
+*.log

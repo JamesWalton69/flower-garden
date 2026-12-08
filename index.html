@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>WILDWEAVE — an ASCII garden</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-label="WILDWEAVE, an explorable ASCII garden"></canvas>
+  <div id="vignette"></div>
+
+  <div id="hud" class="hidden">
+    <div id="hud-left">
+      <div id="brand"><span class="brand-mark">*</span> WILDWEAVE</div>
+      <div id="clock-row"><span id="clock">07:12</span><span class="dot">·</span><span id="phase">morning</span><span class="dot">·</span><span id="day">day 1</span></div>
+    </div>
+    <div id="hud-right">
+      <div class="stat"><span class="stat-icon">*</span><span id="glade-count">glades 0/5</span></div>
+      <div class="stat"><span class="stat-icon bloom">✻</span><span id="bloom-count">blooms 0</span></div>
+    </div>
+    <div id="crosshair"><span>+</span></div>
+    <div id="toast" class="hidden">
+      <div id="toast-kicker">a hidden glade</div>
+      <div id="toast-title"></div>
+      <div id="toast-sub"></div>
+    </div>
+    <div id="hint">WASD / arrows walk &nbsp;·&nbsp; mouse look &nbsp;·&nbsp; E plant &nbsp;·&nbsp; shift run &nbsp;·&nbsp; T time &nbsp;·&nbsp; M sound</div>
+    <div id="mode-tag" class="hidden">wading</div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="stick"><div id="stick-knob"></div></div>
+    <button id="plant-btn" aria-label="Plant a flower">✻</button>
+  </div>
+
+  <div id="title" class="overlay">
+    <div class="title-inner">
+      <div class="title-frieze" aria-hidden="true" id="frieze"></div>
+      <h1 class="glitch" data-text="WILDWEAVE">WILDWEAVE</h1>
+      <p class="tagline">an ascii garden that grows around you</p>
+      <p class="intro">Walk into a living field of light and letters. Part the flowers with your body, plant new species, and find the five hidden glades before nightfall.</p>
+      <button id="enter" class="enter-btn"><span class="enter-glyph">✻</span> enter the garden</button>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
+        <div><kbd>mouse</kbd><span>look</span></div>
+        <div><kbd>E</kbd><span>plant a bloom</span></div>
+        <div><kbd>shift</kbd><span>run</span></div>
+        <div><kbd>hold T</kbd><span>let time pass</span></div>
+        <div><kbd>M</kbd><span>sound</span></div>
+      </div>
+      <p class="footnote">pure code · no assets · headphones recommended</p>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="title-inner pause-inner">
+      <div class="title-frieze" aria-hidden="true"></div>
+      <h2>the garden waits</h2>
+      <p class="tagline">step back into the weave</p>
+      <button id="resume" class="enter-btn"><span class="enter-glyph">✻</span> return</button>
+      <div id="journal"></div>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
+        <div><kbd>mouse</kbd><span>look</span></div>
+        <div><kbd>E</kbd><span>plant a bloom</span></div>
+        <div><kbd>shift</kbd><span>run</span></div>
+        <div><kbd>hold T</kbd><span>let time pass</span></div>
+        <div><kbd>M</kbd><span>sound</span></div>
+      </div>
+      <p class="footnote">esc pauses · click return to take hold of the garden again</p>
+    </div>
+  </div>
+
+  <div id="fatal" class="hidden"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
