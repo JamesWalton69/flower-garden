@@ -21,6 +21,10 @@
       <div class="stat"><span class="stat-icon">*</span><span id="glade-count">glades 0/5</span></div>
       <div class="stat"><span class="stat-icon bloom">✻</span><span id="bloom-count">blooms 0</span></div>
     </div>
+    <div id="hud-actions">
+      <button id="sound-toggle" type="button" aria-label="Toggle sound">snd on</button>
+      <button id="menu-btn" type="button" aria-label="Pause and settings">menu</button>
+    </div>
     <div id="crosshair"><span>+</span></div>
     <div id="toast" class="hidden">
       <div id="toast-kicker">a hidden glade</div>
@@ -43,6 +47,7 @@
       <p class="tagline">an ascii garden that grows around you</p>
       <p class="intro">Walk into a living field of light and letters. Part the flowers with your body, plant new species, and find the five hidden glades before nightfall.</p>
       <button id="enter" class="enter-btn"><span class="enter-glyph">✻</span> enter the garden</button>
+      <p class="mobile-note">left thumb walks · drag the field to look · ✻ plants · menu changes detail</p>
       <div class="controls-grid">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
         <div><kbd>mouse</kbd><span>look</span></div>
@@ -50,6 +55,7 @@
         <div><kbd>shift</kbd><span>run</span></div>
         <div><kbd>hold T</kbd><span>let time pass</span></div>
         <div><kbd>M</kbd><span>sound</span></div>
+        <div><kbd>Q</kbd><span>detail</span></div>
       </div>
       <p class="footnote">pure code · no assets · headphones recommended</p>
     </div>
@@ -62,6 +68,15 @@
       <p class="tagline">step back into the weave</p>
       <button id="resume" class="enter-btn"><span class="enter-glyph">✻</span> return</button>
       <div id="journal"></div>
+      <div class="quality">
+        <div id="quality-label" class="quality-label">detail · auto</div>
+        <div class="quality-row" role="group" aria-label="Detail level">
+          <button id="q-auto" class="qbtn on" type="button">auto</button>
+          <button id="q-low" class="qbtn" type="button">low</button>
+          <button id="q-medium" class="qbtn" type="button">medium</button>
+          <button id="q-high" class="qbtn" type="button">high</button>
+        </div>
+      </div>
       <div class="controls-grid">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
         <div><kbd>mouse</kbd><span>look</span></div>
@@ -69,8 +84,10 @@
         <div><kbd>shift</kbd><span>run</span></div>
         <div><kbd>hold T</kbd><span>let time pass</span></div>
         <div><kbd>M</kbd><span>sound</span></div>
+        <div><kbd>Q</kbd><span>detail</span></div>
       </div>
-      <p class="footnote">esc pauses · click return to take hold of the garden again</p>
+      <p class="mobile-note">choose a detail level, or leave it on auto</p>
+      <p class="footnote"><span class="desktop-only">esc pauses · click return to take hold of the garden again</span><span class="mobile-only">the menu is always in reach</span></p>
     </div>
   </div>
 

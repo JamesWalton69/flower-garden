@@ -387,13 +387,75 @@
     vx: 0, vz: 0, bob: 0, step: 0, eye: 1.62, ground: 0, inWater: false, wade: 0,
     speed: 3.5, run: 1.0, fovKick: 0
   };
+  const NAV = typeof navigator !== 'undefined' ? navigator : null;
+  const TOUCH_DEVICE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    || !!(NAV && NAV.maxTouchPoints > 0);
+  const DEVICE_MEM = NAV && NAV.deviceMemory ? NAV.deviceMemory : 4;
+  const DEVICE_CORES = NAV && NAV.hardwareConcurrency ? NAV.hardwareConcurrency : 4;
+  const LOW_END = TOUCH_DEVICE && (DEVICE_MEM <= 2 || DEVICE_CORES <= 4);
   const state = {
     started: false, paused: false, locked: false, time: 7.35, dayLength: 540, day: 1,
     foundCount: 0, bloomCount: 0, toastTimer: 0, hintTimer: 0, lastFrame: performance.now(),
-    fps: 60, quality: 1, reduced: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
-    mute: false, touch: window.matchMedia && matchMedia('(pointer: coarse)').matches,
+    fps: 60, qualityAuto: true, tier: LOW_END ? 0 : TOUCH_DEVICE ? 1 : 2,
+    reduced: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    mute: false, touch: TOUCH_DEVICE, needsRender: true,
     timeWarp: 0, nearPlantable: false, windPhase: 0, gust: 0, frame: 0
   };
+
+  // Three detail tiers per device class. `cell` is the target CSS pixels per
+  // character; the pixel-ratio cap and maxCells keep the CPU rasteriser and
+  // the two WebGL passes inside a phone's frame budget.
+  const PROFILES = {
+    mobile: [
+      { id: 'low', dpr: 1.15, cell: 6.4, minCols: 56, maxCols: 120, maxRows: 96, maxCells: 6200,
+        terrainStep: 0.045, flowerFar: 38, flowerStep: 2, grassFar: 30, grassStep: 2, grassBlades: 2,
+        treeFar: 86, leafCap: 1, bushFar: 46, rockFar: 52, propFar: 28, lampFar: 62, waterFar: 44,
+        archFar: 46, dressFar: 38, bugFar: 26, fireflyFar: 34, airStride: 2, starStride: 2,
+        mist: false, glow: false },
+      { id: 'medium', dpr: 1.5, cell: 5.2, minCols: 64, maxCols: 180, maxRows: 116, maxCells: 10000,
+        terrainStep: 0.036, flowerFar: 48, flowerStep: 1, grassFar: 36, grassStep: 1, grassBlades: 3,
+        treeFar: 104, leafCap: 2, bushFar: 54, rockFar: 60, propFar: 34, lampFar: 72, waterFar: 52,
+        archFar: 52, dressFar: 44, bugFar: 30, fireflyFar: 40, airStride: 1, starStride: 1,
+        mist: true, glow: true },
+      { id: 'high', dpr: 2, cell: 4.8, minCols: 76, maxCols: 220, maxRows: 132, maxCells: 14000,
+        terrainStep: 0.03, flowerFar: 58, flowerStep: 1, grassFar: 38, grassStep: 1, grassBlades: 3,
+        treeFar: 118, leafCap: 2, bushFar: 62, rockFar: 70, propFar: 40, lampFar: 80, waterFar: 60,
+        archFar: 55, dressFar: 48, bugFar: 34, fireflyFar: 44, airStride: 1, starStride: 1,
+        mist: true, glow: true }
+    ],
+    desktop: [
+      { id: 'low', dpr: 1.25, cell: 9.6, minCols: 112, maxCols: 196, maxRows: 124, maxCells: 16000,
+        terrainStep: 0.042, flowerFar: 48, flowerStep: 2, grassFar: 32, grassStep: 2, grassBlades: 3,
+        treeFar: 94, leafCap: 1, bushFar: 50, rockFar: 56, propFar: 32, lampFar: 68, waterFar: 48,
+        archFar: 48, dressFar: 42, bugFar: 28, fireflyFar: 36, airStride: 2, starStride: 2,
+        mist: true, glow: false },
+      { id: 'medium', dpr: 1.6, cell: 8.8, minCols: 124, maxCols: 224, maxRows: 142, maxCells: 22000,
+        terrainStep: 0.034, flowerFar: 54, flowerStep: 1, grassFar: 36, grassStep: 1, grassBlades: 3,
+        treeFar: 110, leafCap: 2, bushFar: 58, rockFar: 64, propFar: 36, lampFar: 76, waterFar: 54,
+        archFar: 52, dressFar: 46, bugFar: 32, fireflyFar: 42, airStride: 1, starStride: 1,
+        mist: true, glow: true },
+      { id: 'high', dpr: 2, cell: 8.2, minCols: 138, maxCols: 248, maxRows: 150, maxCells: 30000,
+        terrainStep: 0.03, flowerFar: 58, flowerStep: 1, grassFar: 38, grassStep: 1, grassBlades: 3,
+        treeFar: 118, leafCap: 2, bushFar: 62, rockFar: 70, propFar: 40, lampFar: 80, waterFar: 60,
+        archFar: 55, dressFar: 48, bugFar: 34, fireflyFar: 44, airStride: 1, starStride: 1,
+        mist: true, glow: true }
+    ]
+  };
+  // restore a manual choice from a previous visit
+  try {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('wildweave.quality') : null;
+    const tier = { low: 0, medium: 1, high: 2 }[saved];
+    if (saved === 'auto') state.qualityAuto = true;
+    else if (tier !== undefined) { state.qualityAuto = false; state.tier = tier; }
+  } catch (e) { /* private mode */ }
+  function activeProfile() { return (state.touch ? PROFILES.mobile : PROFILES.desktop)[state.tier]; }
+  let Q = activeProfile();
+  function saveQualityPref() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem('wildweave.quality', state.qualityAuto ? 'auto' : Q.id);
+    } catch (e) { /* ignore */ }
+  }
   const keys = Object.create(null);
   let W, H, COLS, ROWS, cellW, cellH;
   let timeNow = 0;
@@ -1199,7 +1261,7 @@ void main(){
     float d = length(p) * 2.0;
     float f = smoothstep(1.0, 0.0, d);
     f *= f;
-    outColor = vec4(vColor.rgb * a * f * 0.52, 1.0);
+    outColor = vec4(vColor.rgb * a * f * 0.36, 1.0);
   } else {
     vec4 t = texture(uAtlas, vUv);
     if (t.a < 0.025) discard;
@@ -1322,20 +1384,23 @@ void main(){
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = Math.max(320, window.innerWidth);
-    const cssH = Math.max(320, window.innerHeight);
+    const q = Q || activeProfile();
+    const dpr = Math.min(window.devicePixelRatio || 1, q.dpr);
+    const cssW = Math.max(280, window.innerWidth);
+    const cssH = Math.max(280, window.innerHeight);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
-    const minCols = state.touch ? 84 : 138;
-    const maxCols = state.touch ? 156 : 248;
-    let cols = Math.round(cssW / (state.touch ? 4.8 : 8.2));
-    cols = clamp(cols, minCols, maxCols);
+    let cols = clamp(Math.round(cssW / q.cell), q.minCols, q.maxCols);
     let cw = canvas.width / cols;
-    let rows = Math.max(48, Math.floor(canvas.height / (cw / 0.6)));
-    rows = clamp(rows, 44, state.touch ? 126 : 150);
+    let rows = Math.max(32, Math.floor(canvas.height / (cw / 0.6)));
+    rows = clamp(rows, 32, q.maxRows);
+    if (cols * rows > q.maxCells) {
+      const k = Math.sqrt(q.maxCells / (cols * rows));
+      cols = Math.max(q.minCols, Math.floor(cols * k));
+      rows = Math.max(32, Math.floor(rows * k));
+    }
     COLS = cols; ROWS = rows;
     cellPxW = canvas.width / COLS;
     cellPxH = canvas.height / ROWS;
@@ -1361,7 +1426,8 @@ void main(){
         gl.bufferData(gl.ARRAY_BUFFER, buf.glyph.byteLength, gl.DYNAMIC_DRAW);
       }
     }
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    state.needsRender = true;
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
   }
 
   function chooseGlyph(mat, lum, seed, hint) {
@@ -1429,9 +1495,11 @@ void main(){
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf.color);
     gl.bindBuffer(gl.ARRAY_BUFFER, glyphVBO);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf.glyph);
-    gl.uniform1f(U.uGlow, 1);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, buf.count);
+    if (Q.glow) {
+      gl.uniform1f(U.uGlow, 1);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, buf.count);
+    }
     gl.uniform1f(U.uGlow, 0);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, buf.count);
@@ -1471,8 +1539,17 @@ void main(){
     return [F.cx + (xc / zc) * F.kx, F.cy - (yc / zc) * F.ky, zc, xc / zc, yc / zc];
   }
 
-  // exposure lifts the whole palette off the black terminal background
-  const EXPOSURE = 1.32;
+  // No global brightness lift: the garden is meant to sit on black, with the
+  // palette carrying the light. A soft shoulder keeps the hottest highlights
+  // from clipping to white, so the sun and glow keep their colour.
+  const EXPOSURE = 1.06;
+  const TONE_KNEE = 180, TONE_SPAN = 78;
+  function tone(v) {
+    if (v <= TONE_KNEE) return v < 0 ? 0 : v;
+    const x = v - TONE_KNEE;
+    const out = TONE_KNEE + TONE_SPAN * x / (x + TONE_SPAN);
+    return out > 255 ? 255 : out;
+  }
   // distance haze: far things dissolve into the colour of the air, not into black
   const FOG_TABLE = new Float32Array(2400);
   for (let i = 0; i < FOG_TABLE.length; i++) FOG_TABLE[i] = clamp(1 - Math.exp(-(i / 8) * 0.0105), 0, 0.80);
@@ -1489,23 +1566,24 @@ void main(){
     } else { r *= EXPOSURE; g *= EXPOSURE; b *= EXPOSURE; }
     buf.depth[i] = depth;
     buf.mat[i] = mat;
-    buf.r[i] = r > 255 ? 255 : r;
-    buf.g[i] = g > 255 ? 255 : g;
-    buf.b[i] = b > 255 ? 255 : b;
+    buf.r[i] = tone(r);
+    buf.g[i] = tone(g);
+    buf.b[i] = tone(b);
     buf.glow[i] = glow || 0;
     buf.hint[i] = hint || 0;
     return true;
   }
 
   const LIGHT_TMP = [0, 0, 0];
+  const SHADE_GAIN = 0.74;
   function shade(color, nx, ny, nz, boost) {
     const L = F.light, A = F.amb;
     let ndl = nx * L[0] + ny * L[1] + nz * L[2];
     if (ndl < 0) ndl = 0;
     const b = boost || 1;
-    LIGHT_TMP[0] = A[0] + L[0] * ndl * 0.9 * b;
-    LIGHT_TMP[1] = A[1] + L[1] * ndl * 0.9 * b;
-    LIGHT_TMP[2] = A[2] + L[2] * ndl * 0.9 * b;
+    LIGHT_TMP[0] = (A[0] + L[0] * ndl * 0.9 * b) * SHADE_GAIN;
+    LIGHT_TMP[1] = (A[1] + L[1] * ndl * 0.9 * b) * SHADE_GAIN;
+    LIGHT_TMP[2] = (A[2] + L[2] * ndl * 0.9 * b) * SHADE_GAIN;
     return LIGHT_TMP;
   }
 
@@ -1563,18 +1641,18 @@ void main(){
     const horizon = hzP ? Math.round(clamp(hzP[1], -60, ROWS + 60)) : Math.floor(F.cy);
     F.horizon = clamp(hzP ? hzP[1] / ROWS : 0.515, -0.6, 1.6);
     // the colour of the air, as it ends up on screen: far things dissolve into this instead of into black
-    let fog = mix3([0.045, 0.07, 0.16], [0.46, 0.57, 0.68], info.day);
-    fog = mix3(fog, [0.82, 0.52, 0.46], info.dusk * 0.5);
-    fog = mix3(fog, info.lightCol, info.warm * 0.18 * info.day);
+    let fog = mix3([0.035, 0.055, 0.13], [0.33, 0.43, 0.55], info.day);
+    fog = mix3(fog, [0.58, 0.35, 0.32], info.dusk * 0.35);
+    fog = mix3(fog, info.lightCol, info.warm * 0.14 * info.day);
     F.fogC = fog;
     F.fog = [fog[0] * 255 / EXPOSURE, fog[1] * 255 / EXPOSURE, fog[2] * 255 / EXPOSURE];
-    // the wash drawn behind every glyph: a lit sky, and a faint lift under the meadow
-    let skyHor = mix3([0.03, 0.045, 0.10], mix3([0.86, 0.66, 0.52], [0.52, 0.72, 0.88], clamp(info.sunY * 2.2, 0, 1)), info.day);
-    skyHor = mix3(skyHor, [0.70, 0.40, 0.48], info.dusk * 0.45);
+    // the wash drawn behind every glyph: a deep sky, and a faint lift under the meadow
+    let skyHor = mix3([0.02, 0.03, 0.07], mix3([0.52, 0.38, 0.30], [0.36, 0.50, 0.63], clamp(info.sunY * 2.2, 0, 1)), info.day);
+    skyHor = mix3(skyHor, [0.44, 0.25, 0.30], info.dusk * 0.45);
     F.skyHor = skyHor;
-    F.skyTop = mix3(mix3([0.010, 0.018, 0.05], [0.06, 0.09, 0.20], info.dusk * 0.6), [0.17, 0.36, 0.66], info.day);
+    F.skyTop = mix3(mix3([0.008, 0.014, 0.04], [0.04, 0.06, 0.14], info.dusk * 0.6), [0.08, 0.18, 0.36], info.day);
     const groundLight = info.ambient[1] + info.light[1] * 0.35;
-    F.ground = [0.30 * groundLight * 0.85, 0.52 * groundLight * 0.85, 0.24 * groundLight * 0.85];
+    F.ground = [0.30 * groundLight * 0.66, 0.52 * groundLight * 0.66, 0.24 * groundLight * 0.66];
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         const i = row * COLS + col;
@@ -1618,7 +1696,8 @@ void main(){
     // stars: fixed to the world, so they wheel as you turn
     const starVis = info.stars;
     if (starVis > 0.02) {
-      for (const s of STARS) {
+      for (let si = 0; si < STARS.length; si += Q.starStride) {
+        const s = STARS[si];
         const p = project(cam.x + s.dir[0] * 90, cam.y + s.dir[1] * 90, cam.z + s.dir[2] * 90);
         if (!p || p[1] < 0 || p[1] >= horizon) continue;
         const tw = 0.62 + 0.38 * Math.sin(t * s.tw + s.ph);
@@ -1736,9 +1815,9 @@ void main(){
       const toSun = Math.atan2(info.sun[0], info.sun[2]);
       const ang = Math.atan2(wx - cam.x, wz - cam.z);
       const glint = Math.pow(Math.max(0, Math.cos(ang - toSun)), 10);
-      col3 = mix3(col3, info.lightCol, glint * 0.6 * (0.25 + info.day * 0.75));
+      col3 = mix3(col3, info.lightCol, glint * 0.34 * (0.25 + info.day * 0.75));
       mat = M.WATER;
-      glow = 34 + glint * 60;
+      glow = 18 + glint * 32;
     } else if (pi.d < pi.w * (0.85 + hash2(col, row) * 0.25)) {
       mat = M.PATH;
       col3 = mix3([0.56, 0.47, 0.32], [0.38, 0.40, 0.23], hash2(col + 3, row) * 0.35);
@@ -1788,8 +1867,8 @@ void main(){
     }
     const lit = shade(col3, nx, ny, nz, 1);
     let rr = lit[0] * col3[0] * 255, gg = lit[1] * col3[1] * 255, bb = lit[2] * col3[2] * 255;
-    if (mat === M.WATER) { rr *= 1.2; gg *= 1.2; bb *= 1.2; }
-    else { rr *= 1.14; gg *= 1.14; bb *= 1.14; }
+    if (mat === M.WATER) { rr *= 1.1; gg *= 1.1; bb *= 1.1; }
+    else { rr *= 1.03; gg *= 1.03; bb *= 1.03; }
     return { mat, r: rr, g: gg, b: bb, glow };
   }
 
@@ -1808,7 +1887,7 @@ void main(){
         const gy = sampleHeight(wx, wz);
         const pondHere = inPond(wx, wz);
         const p = project(wx, pondHere ? Math.max(gy, pondHere.level) : gy, wz);
-        const stepR = Math.max(0.22, r * 0.03);
+        const stepR = Math.max(0.22, r * Q.terrainStep);
         if (!p) { r += stepR; continue; }
         const row = Math.round(p[1]);
         if (row >= 0 && row < ROWS && (!prev || row < prev.row)) {
@@ -1877,10 +1956,11 @@ void main(){
 
   const NORMAL_TMP = [0, 0, 0];
 
-  function drawFlower(f) {
+  function drawFlower(f, idx) {
     const dx = f.x - cam.x, dz = f.z - cam.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > 58) return;
+    if (dist > Q.flowerFar) return;
+    if (Q.flowerStep > 1 && dist > 24 && ((idx | 0) % Q.flowerStep)) return;
     if (dx * cam.fx + dz * cam.fz < -2.5 && dist > 5) return;
     if (dist < 0.3) return;
     const sp = f.sp;
@@ -2009,12 +2089,13 @@ void main(){
       const g = world.grass[gi];
       const dx = g.x - cam.x, dz = g.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > (g.reed ? 46 : 38)) continue;
+      if (dist > Q.grassFar + (g.reed ? 8 : 0)) continue;
+      if (Q.grassStep > 1 && dist > 26 && (gi % Q.grassStep)) continue;
       if (dx * cam.fx + dz * cam.fz < -2 && dist > 4) continue;
       const part = partOffset(g.x, g.z);
       const baseP = project(g.x, g.y, g.z);
       if (!baseP) continue;
-      const maxBlades = dist > 24 ? 3 : g.blades.length;
+      const maxBlades = dist > 24 ? Math.min(Q.grassBlades, g.blades.length) : g.blades.length;
       for (let bi = 0; bi < maxBlades; bi++) {
         const b = g.blades[bi];
         const phase = g.phase + b.phase + (g.x + g.z) * 0.18;
@@ -2047,7 +2128,7 @@ void main(){
       const tr = world.trees[ti];
       const dx = tr.x - cam.x, dz = tr.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 118) continue;
+      if (dist > Q.treeFar) continue;
       const T = TREE_TYPES[tr.type];
       const fade = 1 - fogAmount(dist) * 0.62;
       const trunkTop = tr.height * 0.66;
@@ -2102,10 +2183,9 @@ void main(){
         }
       }
       // crown
-      if (dist > 110) continue;
       const night = F.info.night;
       const crownGlow = (T === TREE_TYPES.blossom ? 20 : 0) + night * 6;
-      const cap = dist > 55 ? 1 : 2;
+      const cap = dist > 55 ? 1 : Q.leafCap;
       for (let li = 0; li < tr.leaves.length; li++) {
         const lf = tr.leaves[li];
         const lsway = Math.sin(t * 1.2 + lf.phase + tr.phase) * 0.05 * w.strength;
@@ -2145,7 +2225,7 @@ void main(){
     for (const b of world.bushes) {
       const dx = b.x - cam.x, dz = b.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 62) continue;
+      if (dist > Q.bushFar) continue;
       if (dx * cam.fx + dz * cam.fz < -2 && dist > 5) continue;
       const T = TREE_TYPES[b.type];
       for (let i = 0; i < b.leaves.length; i++) {
@@ -2170,7 +2250,7 @@ void main(){
     for (const r of world.rocks) {
       const dx = r.x - cam.x, dz = r.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 70) continue;
+      if (dist > Q.rockFar) continue;
       if (dx * cam.fx + dz * cam.fz < -2 && dist > 5) continue;
       for (let i = 0; i < r.pts.length; i++) {
         const pt = r.pts[i];
@@ -2194,7 +2274,7 @@ void main(){
     for (const l of world.lanterns) {
       const dx = l.x - cam.x, dz = l.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 80) continue;
+      if (dist > Q.lampFar) continue;
       const p0 = project(l.x, l.y, l.z);
       const p1 = project(l.x, l.y + l.h, l.z);
       if (!p0 || !p1) continue;
@@ -2224,7 +2304,7 @@ void main(){
     for (const a of world.arches) {
       const dx = a.x - cam.x, dz = a.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 55) continue;
+      if (dist > Q.archFar) continue;
       const rightX = Math.cos(a.yaw), rightZ = Math.sin(a.yaw);
       const steps = 26;
       for (let i = 0; i <= steps; i++) {
@@ -2257,7 +2337,7 @@ void main(){
     for (const pad of (world.pads || [])) {
       const dx = pad.x - cam.x, dz = pad.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 60) continue;
+      if (dist > Q.waterFar) continue;
       let pond = null;
       for (const p of PONDS) if (Math.hypot(pad.x - p.x, pad.z - p.z) < p.r * 1.2) pond = p;
       if (!pond) continue;
@@ -2278,7 +2358,7 @@ void main(){
     for (const lo of (world.lotuses || [])) {
       const dx = lo.x - cam.x, dz = lo.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 40) continue;
+      if (dist > Q.waterFar * 0.7) continue;
       let pond = null;
       for (const p of PONDS) if (Math.hypot(lo.x - p.x, lo.z - p.z) < p.r * 1.2) pond = p;
       if (!pond) continue;
@@ -2303,13 +2383,15 @@ void main(){
     if (night < 0.7) {
       const bVis = 1 - night * 0.8;
       const scatter = smoothstep(1.0, 1.35, F.wind.strength);
+      let bi = 0;
       for (const b of world.butterflies) {
+        if (Q.bugFar < 30 && ((bi++) & 1)) continue;
         const ang = (t * b.speed + b.phase) * (1 + scatter * 0.6);
         const x = b.hx + Math.cos(ang) * b.r, z = b.hz + Math.sin(ang * 0.8 + 1.3) * b.r * 0.7;
         const y = sampleHeight(x, z) + b.yOff + Math.sin(t * 1.7 + b.phase) * 0.28 + scatter * Math.sin(t * 6 + b.phase) * 0.5;
         const dx = x - cam.x, dz = z - cam.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 34) continue;
+        if (dist > Q.bugFar) continue;
         const p = project(x, y, z);
         if (!p) continue;
         const flap = Math.sin(t * b.flap + b.phase);
@@ -2329,7 +2411,7 @@ void main(){
       const x = d.p.x + Math.cos(ang) * d.r, z = d.p.z + Math.sin(ang * 0.9) * d.r * 0.6;
       const y = sampleHeight(x, z) + d.yOff + Math.sin(t * 3 + d.phase) * 0.12;
       const dist = Math.hypot(x - cam.x, z - cam.z);
-      if (dist > 32) continue;
+      if (dist > Q.bugFar) continue;
       const p = project(x, y, z);
       if (!p) continue;
       const col3 = [0.5, 0.9, 1.0];
@@ -2347,7 +2429,7 @@ void main(){
       const x = f.hx + Math.cos(ang) * f.r, z = f.hz + Math.sin(ang * 1.3 + 0.7) * f.r;
       const y = sampleHeight(x, z) + f.yOff + Math.sin(t * 0.9 + f.phase * 2) * 0.4;
       const dist = Math.hypot(x - cam.x, z - cam.z);
-      if (dist > 44) continue;
+      if (dist > Q.fireflyFar) continue;
       const blink = Math.max(0, Math.sin(t * f.blink + f.phase * 3));
       if (blink < 0.25) continue;
       const p = project(x, y, z);
@@ -2364,7 +2446,8 @@ void main(){
   function drawAir() {
     const t = F.t;
     const w = F.wind;
-    for (const p of world.pollen) {
+    for (let pi = 0; pi < world.pollen.length; pi += Q.airStride) {
+      const p = world.pollen[pi];
       const drift = Math.sin(t * p.drift + p.phase) * 2.2 + w.x * t * 0.25;
       const x = cam.x + p.ox + drift * 0.4, z = cam.z + p.oz + Math.cos(t * p.drift * 0.8 + p.phase) * 2;
       const y = cam.y + p.oy + Math.sin(t * p.drift * 1.3 + p.phase) * 0.8;
@@ -2374,7 +2457,8 @@ void main(){
       const col = p.warm ? [1, 0.92, 0.68] : [0.8, 0.95, 0.9];
       put(Math.round(pt[0]), Math.round(pt[1]), M.SPARK, pt[2], col[0] * 200 * a, col[1] * 200 * a, col[2] * 190 * a, 30 * a);
     }
-    for (const pe of world.petals) {
+    for (let pei = 0; pei < world.petals.length; pei += Q.airStride) {
+      const pe = world.petals[pei];
       const fall = (t * pe.vy + pe.phase) % 7;
       const y = cam.y + pe.oy - fall + 2.5;
       const x = cam.x + pe.ox + Math.sin(t * 0.7 + pe.phase) * 1.6;
@@ -2396,7 +2480,7 @@ void main(){
       const p = world.props[pi];
       const dx = p.x - cam.x, dz = p.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > (p.kind === 'log' ? 52 : 40)) continue;
+      if (dist > (p.kind === 'log' ? Q.propFar + 12 : Q.propFar)) continue;
       if (dx * cam.fx + dz * cam.fz < -2 && dist > 4) continue;
       const fade = 1 - fogAmount(dist) * 0.7;
       if (p.kind === 'mushroom') {
@@ -2503,7 +2587,7 @@ void main(){
     for (const b of world.bees) {
       const dx = b.hx - cam.x, dz = b.hz - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 26) continue;
+      if (dist > Math.min(26, Q.bugFar)) continue;
       const ang = t * b.speed + b.phase;
       const x = b.hx + Math.cos(ang) * b.r + Math.sin(t * 7 + b.phase) * 0.15;
       const z = b.hz + Math.sin(ang * 1.3) * b.r;
@@ -2538,7 +2622,7 @@ void main(){
     for (const k of world.koi) {
       const p0 = k.pond;
       const dist = Math.hypot(p0.x - cam.x, p0.z - cam.z);
-      if (dist > 42) continue;
+      if (dist > Math.min(42, Q.waterFar)) continue;
       const ang = t * k.speed + k.phase;
       const x = p0.x + Math.cos(ang) * k.r;
       const z = p0.z + Math.sin(ang * 1.1 + 0.5) * k.r * 0.8;
@@ -2559,7 +2643,7 @@ void main(){
     for (const d of world.dressing) {
       const dx = d.x - cam.x, dz = d.z - cam.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > (d.kind === 'rail' ? 55 : 48)) continue;
+      if (dist > (d.kind === 'rail' ? Q.dressFar + 8 : Q.dressFar)) continue;
       if (d.kind !== 'rail' && dx * cam.fx + dz * cam.fz < -2 && dist > 4) continue;
       const fade = 1 - fogAmount(dist) * 0.66;
       if (d.kind === 'brazier') {
@@ -2849,6 +2933,7 @@ void main(){
   }
 
   function drawMist() {
+    if (!Q.mist) return;
     const dawn = smoothstep(4.6, 6.8, state.time) * (1 - smoothstep(8.2, 10.8, state.time));
     if (dawn < 0.03) return;
     const t = F.t;
@@ -2879,9 +2964,10 @@ void main(){
     setupCamera();
     renderSky();
     renderTerrain();
-    for (let i = 0; i < world.flowers.length; i++) drawFlower(world.flowers[i]);
+    for (let i = 0; i < world.flowers.length; i++) drawFlower(world.flowers[i], i);
     drawGrass();
     drawProps();
+    drawDressing();
     drawBushes();
     drawRocks();
     drawTrees();
@@ -2892,7 +2978,10 @@ void main(){
     drawBees();
     drawBirds();
     drawKoi();
+    drawPondLife();
+    drawAnimals();
     drawAir();
+    drawMist();
     resolveGlyphs();
     drawFrame();
     state.frame++;
@@ -2913,10 +3002,61 @@ void main(){
     touch: document.getElementById('touch'), stick: document.getElementById('stick'),
     knob: document.getElementById('stick-knob'), plantBtn: document.getElementById('plant-btn'),
     enter: document.getElementById('enter'), resume: document.getElementById('resume'),
-    frieze: document.getElementById('frieze')
+    frieze: document.getElementById('frieze'), menuBtn: document.getElementById('menu-btn'),
+    soundToggle: document.getElementById('sound-toggle'),
+    qualityLabel: document.getElementById('quality-label'),
+    qAuto: document.getElementById('q-auto'), qLow: document.getElementById('q-low'),
+    qMedium: document.getElementById('q-medium'), qHigh: document.getElementById('q-high')
   };
   let toastOutTimer = 0, toastHideTimer = 0;
   const touchMove = { x: 0, y: 0, active: false };
+
+  function updateQualityUI() {
+    const cur = state.qualityAuto ? 'auto' : Q.id;
+    if (ui.qualityLabel) {
+      ui.qualityLabel.textContent = 'detail · ' + (state.qualityAuto ? 'auto · ' + Q.id : Q.id);
+    }
+    const map = { auto: ui.qAuto, low: ui.qLow, medium: ui.qMedium, high: ui.qHigh };
+    for (const k in map) if (map[k]) map[k].classList.toggle('on', cur === k);
+  }
+
+  function updateSoundUI() {
+    if (!ui.soundToggle) return;
+    ui.soundToggle.textContent = state.mute ? 'snd off' : 'snd on';
+    if (ui.soundToggle.setAttribute) ui.soundToggle.setAttribute('aria-label', state.mute ? 'Unmute sound' : 'Mute sound');
+    ui.soundToggle.classList.toggle('off', state.mute);
+  }
+
+  function hideToast() {
+    if (!ui.toast) return;
+    clearTimeout(toastOutTimer); clearTimeout(toastHideTimer);
+    ui.toast.classList.add('hidden');
+    ui.toast.classList.remove('out');
+  }
+
+  function applyQuality() {
+    Q = activeProfile();
+    saveQualityPref();
+    if (gl) resize();
+    state.needsRender = true;
+    updateQualityUI();
+  }
+
+  function setQuality(tier, auto, announce) {
+    state.tier = clamp(tier | 0, 0, 2);
+    state.qualityAuto = !!auto;
+    applyQuality();
+    if (announce && !state.paused) {
+      showToast('display', Q.id + (state.qualityAuto ? ' · auto' : ''),
+        state.qualityAuto ? 'the garden will balance itself' : 'detail held steady', 2.2);
+    }
+  }
+
+  function cycleQuality() {
+    if (state.qualityAuto) setQuality(0, false, true);
+    else if (state.tier < 2) setQuality(state.tier + 1, false, true);
+    else setQuality(state.tier, true, true);
+  }
 
   function showToast(kicker, title, sub, dur) {
     if (!ui.toast) return;
@@ -3164,6 +3304,7 @@ void main(){
       audio.master.gain.setValueAtTime(audio.master.gain.value, t);
       audio.master.gain.linearRampToValueAtTime(state.mute ? 0 : 0.6, t + 0.35);
     }
+    updateSoundUI();
     showToast('sound', state.mute ? 'hushed' : 'the garden sings again', '', 2.2);
   }
 
@@ -3192,6 +3333,19 @@ void main(){
     } catch (e) { /* drag-look fallback */ }
   }
 
+  function pauseForMenu() {
+    if (!state.started || state.paused) return;
+    state.paused = true;
+    for (const k in keys) keys[k] = false;
+    touchMove.x = 0; touchMove.y = 0; touchMove.active = false;
+    hideToast();
+    if (ui.pause) ui.pause.classList.remove('hidden');
+    if (ui.touch) ui.touch.classList.add('hidden');
+    updateJournal();
+    updateQualityUI();
+    updateSoundUI();
+  }
+
   function bindInput() {
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
@@ -3204,6 +3358,7 @@ void main(){
       }
       if (k === 'e') plantFlower();
       if (k === 'm') toggleMute();
+      if (k === 'q') cycleQuality();
     });
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -3213,7 +3368,7 @@ void main(){
       if (!state.started || state.touch) return;
       state.paused = !state.locked;
       if (ui.pause) ui.pause.classList.toggle('hidden', !state.paused);
-      if (state.paused) updateJournal();
+      if (state.paused) { hideToast(); updateJournal(); updateQualityUI(); updateSoundUI(); }
     });
 
     canvas.addEventListener('click', () => {
@@ -3232,20 +3387,23 @@ void main(){
       if (dragging && !state.locked) look(e.movementX, e.movementY);
     });
 
-    // touch look
+    // touch look: one finger on the field, the stick and buttons keep their own
     let lookPointer = null;
+    const endLook = (e) => { if (lookPointer && e.pointerId === lookPointer.id) lookPointer = null; };
     canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'touch') return;
+      if (e.pointerType !== 'touch' || lookPointer) return;
       lookPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* older browser */ }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!lookPointer || e.pointerId !== lookPointer.id) return;
       look((e.clientX - lookPointer.x) * 2.1, (e.clientY - lookPointer.y) * 2.1);
       lookPointer.x = e.clientX; lookPointer.y = e.clientY;
+      if (e.cancelable) e.preventDefault();
     });
-    const endLook = (e) => { if (lookPointer && e.pointerId === lookPointer.id) lookPointer = null; };
     canvas.addEventListener('pointerup', endLook);
     canvas.addEventListener('pointercancel', endLook);
+    canvas.addEventListener('lostpointercapture', endLook);
 
     // touch stick
     if (ui.stick) {
@@ -3255,10 +3413,18 @@ void main(){
         let dx = e.clientX - (rect.left + rect.width / 2);
         let dy = e.clientY - (rect.top + rect.height / 2);
         const max = rect.width * 0.36;
-        const len = Math.hypot(dx, dy);
-        if (len > max) { dx *= max / len; dy *= max / len; }
-        ui.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-        touchMove.x = dx / max; touchMove.y = dy / max; touchMove.active = true;
+        let len = Math.hypot(dx, dy);
+        if (len > max) { dx *= max / len; dy *= max / len; len = max; }
+        // small dead zone so a resting thumb does not drift
+        const dead = max * 0.12;
+        let nx = dx / max, ny = dy / max;
+        if (len < dead) { nx = 0; ny = 0; }
+        else {
+          const k = (len - dead) / (max - dead);
+          nx *= k; ny *= k;
+        }
+        ui.knob.style.transform = 'translate(' + (nx * max) + 'px,' + (ny * max) + 'px)';
+        touchMove.x = nx; touchMove.y = ny; touchMove.active = nx !== 0 || ny !== 0;
       };
       ui.stick.addEventListener('pointerdown', (e) => {
         stickId = e.pointerId;
@@ -3279,12 +3445,25 @@ void main(){
     if (ui.plantBtn) {
       ui.plantBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); plantFlower(); });
     }
+    if (ui.menuBtn) {
+      ui.menuBtn.addEventListener('click', (e) => { e.preventDefault(); pauseForMenu(); });
+    }
+    if (ui.soundToggle) {
+      ui.soundToggle.addEventListener('click', (e) => { e.preventDefault(); toggleMute(); });
+    }
+    if (ui.qAuto) ui.qAuto.addEventListener('click', () => setQuality(state.tier, true, true));
+    if (ui.qLow) ui.qLow.addEventListener('click', () => setQuality(0, false, true));
+    if (ui.qMedium) ui.qMedium.addEventListener('click', () => setQuality(1, false, true));
+    if (ui.qHigh) ui.qHigh.addEventListener('click', () => setQuality(2, false, true));
 
     if (ui.enter) ui.enter.addEventListener('click', () => {
       ui.title.classList.add('hidden');
       ui.hud.classList.remove('hidden');
       state.started = true;
+      state.needsRender = true;
       initAudio();
+      updateQualityUI();
+      updateSoundUI();
       if (state.touch) ui.touch.classList.remove('hidden');
       else lockPointer();
       ui.hint.classList.remove('hidden');
@@ -3294,13 +3473,30 @@ void main(){
     if (ui.resume) ui.resume.addEventListener('click', () => {
       ui.pause.classList.add('hidden');
       state.paused = false;
-      if (state.touch) return;
+      state.needsRender = true;
+      if (state.touch) {
+        if (ui.touch) ui.touch.classList.remove('hidden');
+        return;
+      }
       lockPointer();
     });
 
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+    document.addEventListener('contextmenu', (e) => { if (state.touch) e.preventDefault(); });
+    window.addEventListener('gesturestart', (e) => { if (e.cancelable) e.preventDefault(); });
     if (document.hidden !== undefined) {
-      document.addEventListener('visibilitychange', () => { state.lastFrame = performance.now(); });
+      document.addEventListener('visibilitychange', () => {
+        state.lastFrame = performance.now();
+        for (const k in keys) keys[k] = false;
+        touchMove.x = 0; touchMove.y = 0; touchMove.active = false;
+        if (document.hidden) {
+          if (state.started && state.touch && !state.paused) pauseForMenu();
+        } else {
+          state.needsRender = true;
+        }
+      });
     }
   }
 
@@ -3308,31 +3504,59 @@ void main(){
   /*  MAIN LOOP & BOOT                                                   */
   /* ------------------------------------------------------------------ */
   let hudAcc = 0;
+  const perfTune = { acc: 0, cool: 2.0, good: 0 };
+
+  function tuneQuality(dt) {
+    if (!state.qualityAuto || state.paused) return;
+    if (perfTune.cool > 0) { perfTune.cool -= dt; perfTune.acc = 0; return; }
+    perfTune.acc += dt;
+    if (perfTune.acc < 1.2) return;
+    perfTune.acc = 0;
+    if (state.fps < 47 && state.tier > 0) {
+      setQuality(state.tier - 1, true, false);
+      perfTune.cool = 2.6; perfTune.good = 0;
+    } else if (state.fps > 57.5 && state.tier < 2) {
+      perfTune.good++;
+      if (perfTune.good >= 6) {
+        setQuality(state.tier + 1, true, false);
+        perfTune.cool = 6; perfTune.good = 0;
+      }
+    } else {
+      perfTune.good = 0;
+    }
+  }
+
   function loop(now) {
     requestAnimationFrame(loop);
     let dtMs = now - state.lastFrame;
+    // phones with 120/144 Hz panels should not burn twice the battery for
+    // a grid that is capped at 60 anyway; 90 Hz screens keep their cadence.
+    if (state.touch && state.started && !state.paused && dtMs > 0 && dtMs < 9 && state.fps > 49) return;
     state.lastFrame = now;
     if (!isFinite(dtMs) || dtMs < 0) dtMs = 16.7;
     const dt = Math.min(0.05, dtMs / 1000);
     timeNow = now / 1000;
-    state.fps = state.fps * 0.96 + (1000 / Math.max(1, dtMs)) * 0.04;
-    if (!state.paused) {
-      const warp = (keys['t'] && state.started) ? 26 : 1;
+    if (dtMs < 100) state.fps = state.fps * 0.96 + (1000 / Math.max(1, dtMs)) * 0.04;
+    const active = state.started && !state.paused;
+    if (active) {
+      const warp = keys['t'] ? 26 : 1;
       state.time += dt * (24 / state.dayLength) * warp;
       if (state.time >= 24) { state.time -= 24; state.day++; }
-    }
-    if (state.started && !state.paused) {
       updatePlayer(dt);
       checkGlades();
+      tuneQuality(dt);
     }
-    const __t0 = performance.now();
-    renderScene();
-    state.profileMs = (state.profileMs || 0) * 0.9 + (performance.now() - __t0) * 0.1;
+    if (active || state.needsRender) {
+      const __t0 = performance.now();
+      renderScene();
+      state.profileMs = (state.profileMs || 0) * 0.9 + (performance.now() - __t0) * 0.1;
+      state.needsRender = false;
+    }
     hudAcc += dt;
     if (hudAcc > 0.2) {
       hudAcc = 0;
       updateHUD();
-      updateAudio();
+      if (audio.ctx) updateAudio();
     }
   }
 
@@ -3357,6 +3581,8 @@ void main(){
     requestAnimationFrame(loop);
   }
 
-  window.__ww = { player, state, world, GLADES, PONDS, F, buf, render: renderScene, step: (ms) => loop(state.lastFrame + ms), COLS: () => COLS, ROWS: () => ROWS, glInfo: () => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } };
+  window.__ww = { player, state, world, GLADES, PONDS, F, buf, render: renderScene, step: (ms) => loop(state.lastFrame + ms), COLS: () => COLS, ROWS: () => ROWS,
+    setQuality, quality: () => ({ tier: state.tier, auto: state.qualityAuto, id: Q.id, cols: COLS, rows: ROWS, glow: Q.glow, mist: Q.mist }),
+    glInfo: () => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } };
   init();
 })();
