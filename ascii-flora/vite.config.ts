@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Relative base so the built site works both at the custom-domain root
+    // and under a GitHub Pages project subpath (/flower-garden/)
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
