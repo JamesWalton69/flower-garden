@@ -1,57 +1,72 @@
-# WILDWEAVE
+# VERDANT — a 3D ASCII floral garden
 
-An explorable first-person 3D garden rendered entirely as dense, animated, full-colour ASCII art. Pure code: no images, no fonts, no audio files, no network requests.
+A first-person 3D open-world botanical garden rendered entirely in dense, animated, full-color ASCII art. Built with React + Vite + TypeScript; zero image assets — every pixel is a character.
 
-## Play it
+**Play it:** [teribehenkichut.duckdns.org](https://teribehenkichut.duckdns.org)
 
-- **Locally:** open `index.html` in a current browser (WebGL2 required) and press **enter the garden**.
-- **Single file:** `wildweave.html` is a self-contained build with the CSS and JavaScript inlined — upload that one file anywhere and it still works.
-- **GitHub Pages:** push this repo, then in **Settings → Pages** choose **Deploy from a branch**, `main`, `/ (root)`. No build step, no Jekyll (`.nojekyll` is included). Your page will be at `https://<user>.github.io/flower-garden/`.
+## Features
 
-To regenerate the single-file build after editing the sources:
-
-```sh
-node build.js
-```
+- **True 3D perspective** — every flower, tree, lantern and firefly is projected through a pinhole camera into a character grid with per-cell depth testing, full day–night lighting, and a procedural glyph atlas baked from JetBrains Mono.
+- **A living garden** — 6 plantable species (plus 2 wild-only), flowers that physically part as you brush through them, swaying grass, wind-borne pollen & petals, butterflies, fireflies, koi, a cedar footbridge, lantern archways and 5 clearings to discover (3 of them hidden).
+- **Full day–night cycle** — dawn, golden hour, starlit night with bioluminescent blooms, moon glow and shimmering pond reflections. Cycle time with `T` or the sun/moon button.
+- **Mobile-first controls** — analog thumbstick to walk (push fully to sprint), drag to look, big plant trigger, collapsible seed satchel, tap-to-plant. Safe-area aware, no pinch-zoom, `100dvh`-correct.
+- **Adaptive performance** — the renderer measures FPS and automatically trades glyph density for framerate on weak devices (55%–100% quality, quantized steps). Toggle the live FPS/quality readout with `G`.
+- **Autosave** — your planted garden, discoveries, position and settings persist to `localStorage` automatically. Continue from the title screen anytime.
+- **Photo mode** — hide the HUD, frame a shot, capture a PNG (`C` key or the shutter button). Shares natively on mobile, downloads on desktop.
+- **Fast travel** — discovered clearings can be visited instantly from the Field Guide.
+- **PWA / offline** — installable to the home screen; a service worker caches the app shell so it keeps working offline.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| `W A S D` / arrow keys | walk |
-| mouse | look (click to capture the pointer; `esc` pauses) |
-| `shift` | run |
-| `E` | plant a bloom where you are looking |
-| hold `T` | let time rush forward |
-| `M` | sound on / off |
-| `Q` | cycle detail: low → medium → high → auto |
+| `W A S D` / arrows | walk & strafe |
+| mouse / drag | look (click canvas to capture pointer) |
+| `Shift` | run |
+| click / `E` / `Space` | plant the selected species at the aim ring |
+| `1`–`6` / scroll | switch species |
+| `T` | jump between time-of-day presets |
+| `C` | capture a photo (photo mode: `Esc` exits) |
+| `G` | toggle FPS / quality readout |
+| `H` | field guide · `Tab` minimap · `M` mute · `Esc`/`P` pause |
 
-On touch devices: a virtual stick to walk, drag the field to look, `✻` to plant, and the `menu` button for sound and detail. The garden starts at the detail level that fits the device and, on **auto**, retunes itself while you play.
+**Touch:** left stick walks (full deflection sprints) · drag right side to look · tap or `PLANT` to grow · seed button opens the satchel · camera button for photos.
 
-## What is in the garden
+## Run locally
 
-- A 176 × 176 m open world of winding paths, ponds, rolling meadows and a hedge horizon.
-- ~20,000 procedural ASCII objects: **28 flower species**, 6,500 grass tufts, trees with roots and amber berries, bushes, rocks, lanterns, reeds, lily pads, a bell arch, plus mushrooms and fairy rings, ferns, clover, pebbles, fallen mossy logs and cattails in the shallows.
-- Wildlife and water detail: butterflies, bees, dragonflies, fireflies, circling birds, koi and a duck on the pond, water striders, a shy white hare in Moonpetal Hollow, midge swarms, sun-glitter and ripples on the water.
-- Fallen leaves and blossom drift accumulate under trees via a baked litter map; gusts sweep the whole garden in waves.
-- True 3D perspective: every object is projected through a pinhole camera into a character grid, with per-cell depth testing, slope-shaded terrain and distance fog.
-- Living animation: wind through stems and petals, flowers that part as you walk through them, drifting pollen and falling petals, shimmering water.
-- A full day–night cycle (moon, stars, glowing blooms, lit lanterns) and five hidden glades to discover. Planted flowers grow from seed to bloom.
-- Tone-mapped light: a soft highlight shoulder keeps petals, sun glitter and lanterns coloured instead of clipping to white, so the garden stays deep and saturated rather than washed out.
+```sh
+cd ascii-flora
+npm install
+npm run dev        # http://localhost:3000
+```
 
-## Phones and tablets
+Requires Node.js 18+. `npm run lint` typechecks; `npm run build` produces `ascii-flora/dist`.
 
-The garden adapts to the device rather than shrinking the desktop view:
+## Republishing the site
 
-- **Detail tiers** (low / medium / high) are separate performance profiles, not just a resolution slider. Each one controls character-grid density, pixel-ratio cap, draw distance, grass blades and flower stride, leaf cap, particle stride, mist, and whether the additive glow pass runs.
-- **Auto detail** watches the measured frame rate and moves one tier at a time, with hysteresis, a cooldown and several stable seconds required before it climbs back up. A manual choice is remembered in `localStorage`.
-- Touch starts at medium (low on memory- or core-limited devices), caps the DPR, caps total cells, and limits animation to 60 fps on high-refresh screens. Hidden tabs and the pause screen stop rendering altogether; the garden clock freezes until you return.
-- The HUD respects safe-area insets, the stick and plant button have dead zones and pointer capture, and the menu/sound row sits above the plant button so it never covers a toast.
+The repo root **is** the GitHub Pages site (custom domain `teribehenkichut.duckdns.org`, deployed from `main`). After changing anything in `ascii-flora/`:
 
-## How it is built
+```sh
+node sync-site.mjs          # builds dist/ and copies it to the repo root
+git add -A
+git commit -m "Update Verdant build"
+git push
+```
 
-- `game.js` — the whole game: procedural world generation, terrain heightfield, the software 3D-to-ASCII rasteriser, collision, interactions, procedural audio, and a WebGL2 renderer that uploads the finished character/colour grid and draws it as two instanced passes (glyphs + additive glow) from a canvas-generated glyph atlas.
-- `index.html` / `style.css` — the terminal-style HUD, title and pause screens, plus the safe-area-aware touch controls and detail selector.
-- `build.js` — inlines the CSS and JS into `wildweave.html`.
+GitHub Pages redeploys automatically within a minute. `.nojekyll` is included so Pages serves the built files untouched.
 
-The world is deterministic (fixed seed), so the same garden grows every time. No assets, dependencies or build tools are needed to play.
+## Project layout
+
+```
+/                     ← published site (built output — do not edit by hand)
+  index.html, assets/, icons/, manifest.webmanifest, sw.js
+ascii-flora/          ← the React + Vite source project
+  src/game/           ← ASCII renderer, world generation, simulation, save system
+  src/components/     ← HUD, title, field guide, touch controls
+  scripts/            ← PWA icon generator (zero-dependency PNG encoder)
+sync-site.mjs         ← build + copy dist/ → repo root
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

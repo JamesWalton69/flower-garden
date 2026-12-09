@@ -1,0 +1,6 @@
+{
+  "name": "Verdant — 3D ASCII Floral Garden",
+  "description": "A first-person 3D open-world botanical garden rendered entirely in dense, animated, full-color ASCII art.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
